@@ -99,6 +99,7 @@ export function buildBoard(ev) {
     const cur = ls.find(l => l && l.period === per) || ls[per - 1];
     const thru = Number(st.thru) || 0;
     return {
+      i: c.athlete?.headshot?.href ? String(c.athlete.id || '') : '',
       p: out ? '-' : (st.position?.displayName || '-'),
       n: clean(c.athlete?.displayName),
       s: out ? null : toPar(c.score),
@@ -117,7 +118,9 @@ export function processField(cfg, ev, ranks) {
   const have = new Set(players.map(p => norm(p.n)));
   if (ev) for (const c of ev.competitions[0].competitors || []) {
     const n = clean(c.athlete?.displayName);
-    if (n && !have.has(norm(n))) { players.push({ n, r: 0 }); have.add(norm(n)); }
+    const pid = c.athlete?.headshot?.href ? String(c.athlete.id || '') : '';
+    if (n && !have.has(norm(n))) { const np = { n, r: 0 }; if (pid) np.i = pid; players.push(np); have.add(norm(n)); }
+    else if (n && pid) { const ex = players.find(p => norm(p.n) === norm(n)); if (ex) ex.i = pid; }
   }
   if (ranks) {
     const k = new Map();
