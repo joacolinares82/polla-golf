@@ -427,7 +427,7 @@ function renderHead(){const c=S.cfg;$('#tName').textContent=c.name||'Polla de go
  $('#fPot').textContent=S.pub?money(compute().pot):(S.admin&&S.entries.length?money(S.entries.length*c.fee):'—');
  $('#navAdmin').hidden=!S.admin;
  const lg=c.logo||'';const im=$('#tLogo');if(lg&&(lg.startsWith('data:image/')||lg.startsWith('https://'))){if(im.getAttribute('src')!==lg)im.src=lg;im.hidden=false;$('#tEmb').style.display='none'}else{im.hidden=true;im.removeAttribute('src');$('#tEmb').style.display=''}
- const y=S.sync||{};$('#tRound').textContent=y.espnEvent&&norm(y.espnEvent).includes(norm(c.espn||'~'))?[y.espnStatus,y.espnAt?'actualizado '+ago(y.espnAt):''].filter(Boolean).join(' · '):'';
+ const y=liveInfo();$('#tRound').textContent=y.event&&norm(y.event).includes(norm(c.espn||'~'))?[y.status,y.at?'actualizado '+ago(y.at):''].filter(Boolean).join(' · '):'';
  $('#mbN').textContent=draft.players.length+'/7';
  $('#fieldList').innerHTML=S.cfg.players.map(p=>`<option value="${esc(p.n)}">`).join('')}
 
@@ -455,11 +455,11 @@ function renderStand(){
  const prov=r.final?'':'<span class="pill">Provisorio</span>';
  const myId=S.mineId;
  const simple=R.rows.map(t=>`<li class="${t.id===myId?'mine':''} ${t.q&&t.total!==null?'':'dead'}"><span class="ps ${t.pos&&t.pos<=3?'p'+t.pos:''}">${t.pos||'–'}</span><span class="nm">${esc(t.nick)}</span><span class="tot ${t.total<0?'u':''}">${t.q&&t.total!==null?fmtS(t.total):(r.cutDone&&!t.q?'Afuera':'—')}</span></li>`).join('');
- el.innerHTML=`<section class="card simple"><div class="sh"><h2>Tabla de posiciones</h2>${prov}</div><p class="mut" style="margin:4px 0 10px">${r.final?'Resultado final.':S.sync&&S.sync.espnAt?'Actualizada '+ago(S.sync.espnAt)+'.':''} Suma de los 4 mejores de cada equipo.</p><ol class="rank">${simple}</ol></section>
+ el.innerHTML=`<section class="card simple"><div class="sh"><h2>Tabla de posiciones</h2>${prov}</div><p class="mut" style="margin:4px 0 10px">${r.final?'Resultado final.':liveInfo().at?'Actualizada '+ago(liveInfo().at)+'. Se actualiza sola cada 2 minutos.':''} Suma de los 4 mejores de cada equipo.</p><ol class="rank">${simple}</ol></section>
  <h2 style="margin:28px 0 12px">Detalle</h2>
  <div class="kpis"><div><span>Pozo total</span><b>${money(R.pot)}</b></div><div><span>Premios fijos</span><b>${money(3*S.cfg.prize)}</b></div><div><span>Remanente</span><b>${money(R.rem)}</b></div><div><span>1° · 2° · 3°</span><b>${money(R.rem*.7)} · ${money(R.rem*.2)} · ${money(R.rem*.1)}</b></div></div>
  <div class="card"><h2 style="font-size:22px">Equipos y premios</h2>
- <p class="mut">${S.sync&&S.sync.espnAt?'Leaderboard actualizado '+ago(S.sync.espnAt)+'. ':''}Cuentan los 4 mejores scores (en verde). ${r.cutDone?'Corte definido.':'El corte todavía no está definido: multas y requisito se aplican cuando se defina.'}</p>
+ <p class="mut">Cuentan los 4 mejores scores (en verde). ${r.cutDone?'Corte definido.':'El corte todavía no está definido: multas y requisito se aplican cuando se defina.'}</p>
  <div class="scroll"><table class="stack"><thead><tr><th>Pos</th><th>Participante</th><th>Equipo</th><th>Pasaron</th><th>Total</th><th>Paga</th><th>Cobra</th></tr></thead><tbody>
  ${R.rows.map(t=>`<tr class="${t.q?'':'dead'}"><td class="pos">${t.pos?t.pos+'°':'—'}</td><td><b>${esc(t.nick)}</b>${t.q?'':'<br><span class="mut">Sin requisito</span>'}</td>
  <td>${t.pl.map(p=>`<span class="chip ${p.best?'best':''} ${p.st==='cut'?'cut':''}">${esc(p.n)} ${p.st==='cut'?'CUT':p.st==='wd'?'WD':fmtS(p.s)}</span>`).join('')}</td>
@@ -472,14 +472,14 @@ function renderStand(){
  <div class="card"><h2 style="font-size:22px">Pronósticos</h2><div class="scroll"><table><thead><tr><th>Participante</th><th>Ganador</th><th>Score</th><th>Corte</th></tr></thead><tbody>
  ${R.rows.map(t=>`<tr><td>${esc(t.nick)}</td><td>${esc(t.pw||'—')}</td><td>${fmtS(t.ps)}</td><td>${fmtS(t.pc)}</td></tr>`).join('')}</tbody></table></div></div></div>`}
 
-function boardList(){return (S.sync&&S.sync.board)||[]}
+function boardList(){return (S.live&&S.live.board)||(S.sync&&S.sync.board)||[]}
 function scoreOf(n){const x=S.res.scores[norm(n)];if(x)return x;const b=boardList().find(e=>norm(e.n)===norm(n));return b?{s:b.s,st:b.x?(b.h==='CUT'?'cut':'cut'):'in',pos:b.p}:null}
 function stTxt(x){return !x?'—':x.st==='cut'?'CUT':x.st==='wd'?'WD':fmtS(x.s)}
 function teeTxt(h){if(/^\d{4}-\d\d-\d\dT/.test(h)){const d=new Date(h);return isNaN(d)?'':d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})}return h}
 function pickMap(){const m=new Map();for(const t of (S.pub?S.pub.teams:[]))for(const n of t.players||[]){const k=norm(n);if(!m.has(k))m.set(k,{n,who:[]});m.get(k).who.push(t.nick)}return m}
 let lbMode=(()=>{try{return localStorage.getItem('lbMode')||'s'}catch(e){return's'}})();
 function renderBoard(){
- const b=boardList(),y=S.sync||{},q=norm($('#lbQ').value);
+ const b=boardList(),y0=liveInfo(),y={espnEvent:y0.event,espnStatus:y0.status,espnAt:y0.at},q=norm($('#lbQ').value);
  document.querySelectorAll('#lbMode button').forEach(x=>x.classList.toggle('on',x.dataset.m===lbMode));
  $('#lbSimple').hidden=lbMode!=='s';$('#lbDetail').hidden=lbMode!=='d';
  {const picks0=pickMap(),mine0=new Set((S.entries.find(e=>e.owner===S.me)?.players||[]).map(norm));let sp=false;
@@ -571,6 +571,7 @@ const toLocal=iso=>{if(!iso)return'';const d=new Date(iso),p=n=>String(n).padSta
 function applyCfg(c){
  S.cfg={...DEF,name:c.name,fee:c.fee,fine:c.fine,ab:c.ab_fine,prize:c.prize,deadline:toLocal(c.deadline),locked:c.locked,revealed:c.revealed,auto:c.auto,espn:c.espn_filter,players:(c.players||[]).map(p=>({...p})),logo:c.logo||''};
  S.res={...RDEF,...(c.results||{}),scores:JSON.parse(JSON.stringify((c.results||{}).scores||{}))};
+ S.resDb=JSON.parse(JSON.stringify(S.res));if(typeof applyLive==='function')applyLive();
  S.mon={paid:{...((c.money||{}).paid||{})},ab:{...((c.money||{}).ab||{})}};
  S.sync=c.sync||null}
 function applyEntries(list){
@@ -692,6 +693,56 @@ $('#bReset').addEventListener('click',async e=>{const b=e.target;if(!b.dataset.s
  await up({players:[],locked:false,revealed:false,deadline:null,results:{...RDEF,scores:{}},money:{paid:{},ab:{}},sync:{}});
  lastEdit=0;await loadAll()});
 
+/* ---------- en vivo desde ESPN (cada 2 minutos) ---------- */
+const LIVE_MS=120000;
+S.live=null;S.resDb=null;
+const toPar2=v=>{if(v==null)return null;if(typeof v==='object')v=v.displayValue??v.value;const t=String(v).trim().toUpperCase();if(t==='E'||t==='EVEN')return 0;if(!/^[+-]?\d+$/.test(t))return null;return parseInt(t,10)};
+const cleanN=n=>String(n||'').replace(/\s*\(a\)\s*$/i,'').trim();
+function liveBoard(ev){const cs=ev.competitions[0].competitors||[];return cs.map(c=>{const st=c.status||{};const sd=String(st.type?.shortDetail||st.displayValue||'').toUpperCase();const out=st.type?.name==='STATUS_CUT'||/^(CUT|MC|WD|DQ|MDF|DNS)$/.test(sd);const ls=c.linescores||[];const per=st.period||0;const cur=ls.find(l=>l&&l.period===per)||ls[per-1];const thru=Number(st.thru)||0;
+ return{p:out?'-':(st.position?.displayName||'-'),n:cleanN(c.athlete?.displayName),s:out?null:toPar2(c.score),t:!out&&thru>0&&cur?toPar2(cur.displayValue):null,h:out?(/^(CUT|MC)$/.test(sd)?'CUT':(sd||'OUT')):thru>=18?'F':thru>0?String(thru):(st.teeTime||''),r:ls.slice(0,4).map((l,i)=>l&&Number(l.value)>0&&!(i===per-1&&thru>0&&thru<18)?Number(l.value):null),o:c.sortOrder||999,x:out?1:0}}).sort((a,b)=>a.x-b.x||a.o-b.o)}
+function liveResults(base,ev){
+ const cs=ev.competitions[0].competitors||[],t=ev.tournament||{},cutRound=t.cutRound||0,nR=t.numberOfRounds||4;
+ const res={...RDEF,...base,scores:{...(base.scores||{})}};const m=matcher();let anyCut=false;const madeR=[];
+ for(const c of cs){const name=cleanN(c.athlete?.displayName);if(!name)continue;const p=m(name),k=norm(p?p.n:name);
+  const sd=String(c.status?.type?.shortDetail||c.status?.displayValue||'').toUpperCase();const out=c.status?.type?.name==='STATUS_CUT'||/^(CUT|MC|WD|DQ|MDF|DNS)$/.test(sd);
+  const ls=(c.linescores||[]).filter(l=>l&&l.value!=null&&Number(l.value)>0);let st='in';
+  if(out){if(/^(CUT|MC)$/.test(sd)){st='cut';anyCut=true}else st=(cutRound>0&&ls.length>cutRound)?'wd':'cut'}
+  if(st!=='cut'&&cutRound>0){const f=(c.linescores||[]).slice(0,cutRound).map(l=>toPar2(l?.displayValue));if(f.length===cutRound&&f.every(v=>v!==null))madeR.push(f.reduce((a,b)=>a+b,0))}
+  if(res.scores[k]?.m)continue;res.scores[k]={s:st==='in'?toPar2(c.score):null,st}}
+ if(anyCut)res.cutDone=true;
+ if(res.cutDone&&!isNum(res.cutLine)){if(madeR.length)res.cutLine=Math.max(...madeR);else if(cutRound>0&&t.cutScore)res.cutLine=t.cutScore}
+ const done=ev.status?.type?.name==='STATUS_FINAL'||ev.status?.type?.completed===true;
+ if(done&&!res.winner){const w=cs.find(c=>c.status?.position?.id==='1'&&!c.status?.position?.isTied)||cs.find(c=>c.sortOrder===1);
+  if(w){const name=cleanN(w.athlete?.displayName),p=m(name);res.winner=p?p.n:name;const rr=(w.linescores||[]).slice(0,nR).map(l=>toPar2(l?.displayValue));res.winScore=rr.length===nR&&rr.every(v=>v!==null)?rr.reduce((a,b)=>a+b,0):toPar2(w.score);res.final=true}}
+ return res}
+function applyLive(){if(!S.live||!S.resDb)return;S.res=liveResults(S.resDb,S.live.ev)}
+let liveBusy=false,lastPersist=0,lastPersistKey='';
+async function liveFetch(){
+ const f=norm(S.cfg.espn);if(!f||liveBusy||document.hidden)return;liveBusy=true;
+ try{
+  const sbj=await (await fetch('https://site.api.espn.com/apis/site/v2/sports/golf/pga/scoreboard',{cache:'no-store'})).json();
+  const hit=(sbj.events||[]).find(e=>norm(e.name).includes(f));if(!hit){S.live=null;return}
+  const lb=await (await fetch('https://site.web.api.espn.com/apis/site/v2/sports/golf/leaderboard?event='+hit.id,{cache:'no-store'})).json();
+  const ev=(lb.events||[])[0];if(!ev)return;
+  S.live={ev,at:Date.now(),name:ev.name,status:ev.status?.type?.detail||ev.status?.type?.description||'',board:liveBoard(ev)};
+  applyLive();render();
+  if(S.admin)persistLive();
+ }catch(e){console.warn('ESPN',e)}finally{liveBusy=false}}
+async function persistLive(){
+ if(!S.live)return;const L=S.live;
+ if(!S.cfg.locked&&!S.cfg.revealed){ // antes del cierre: sumar al field los jugadores nuevos
+  const have=new Set(S.cfg.players.map(p=>norm(p.n)));let add=0;
+  for(const c of L.ev.competitions[0].competitors||[]){const n=cleanN(c.athlete?.displayName);if(n&&!have.has(norm(n))){S.cfg.players.push({n,r:0});have.add(norm(n));add++}}
+  if(add)await up({players:S.cfg.players});
+ }
+ if(Date.now()-lastPersist<LIVE_MS-5000)return;
+ const key=JSON.stringify([S.res.scores,S.res.cutDone,S.res.cutLine,S.res.winner,S.res.final,L.status]);
+ lastPersist=Date.now();if(key===lastPersistKey)return;lastPersistKey=key;
+ const sync={...(S.sync||{}),espnEvent:L.name,espnStatus:L.status,espnAt:L.at,board:L.board};
+ const fields={sync};if(S.cfg.locked||S.cfg.revealed)fields.results=S.res;
+ const {error}=await sb.from('config').update(fields).eq('id',1);if(!error){S.sync=sync;S.resDb=JSON.parse(JSON.stringify(S.res))}}
+function liveInfo(){if(S.live)return{event:S.live.name,status:S.live.status,at:S.live.at};const y=S.sync||{};return{event:y.espnEvent,status:y.espnStatus,at:y.espnAt}}
+
 /* ---------- arranque ---------- */
 (async()=>{
  if(!sb){$('#conn').textContent='Falta configurar la conexión: completá config.js con los datos de Supabase.';return}
@@ -699,7 +750,9 @@ $('#bReset').addEventListener('click',async e=>{const b=e.target;if(!b.dataset.s
  const {data}=await sb.auth.getSession();S.session=data.session;S.me=data.session?data.session.user.id:null;
  boot();
  setInterval(()=>{if(!document.hidden)loadAll()},30000);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadAll()});
+ setInterval(liveFetch,LIVE_MS);
+ setInterval(()=>{if(!document.hidden&&S.ready)render()},30000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadAll().then(()=>{if(!S.live||Date.now()-S.live.at>LIVE_MS)liveFetch()})}});
 })();
 let booting=false;
 async function boot(){
@@ -708,7 +761,7 @@ async function boot(){
   if(!S.session){$('#conn').hidden=true;$('#ubar').hidden=true;S.ready=true;route();return}
   $('#ubar').hidden=false;$('#uMail').textContent=S.session.user.email||'';
   const a=await sb.rpc('is_admin');S.admin=!!a.data;
-  await loadAll();route();
+  await loadAll();route();liveFetch();
  }finally{booting=false}}
 }
 </script>
