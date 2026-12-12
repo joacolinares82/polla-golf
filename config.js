@@ -2,6 +2,6 @@
 // La clave "anon" / "publishable" es pública: puede estar acá sin problema.
 // NUNCA pongas acá la clave "service_role" / "secret".
 window.POLLA = {
-  url: 'PEGAR_ACA_LA_PROJECT_URL',          // ej: https://abcdxyz.supabase.co
-  key: 'PEGAR_ACA_LA_ANON_O_PUBLISHABLE_KEY'
+  url: 'https://vifqaxnyfgycqxnorifh.supabase.co/rest/v1/',          // ej: https://abcdxyz.supabase.co
+  key: 'sb_publishable_NH5YAxL0kYSBRSjqD_E40A_v8izf25W'
 };
