@@ -56,6 +56,8 @@ nav a.on{background:var(--bg);color:var(--ink);opacity:1}
   <nav id="nav">
    <a href="#equipo" data-v="equipo">Mi equipo</a>
    <a href="#posiciones" data-v="posiciones">Posiciones</a>
+   <a href="#leaderboard" data-v="leaderboard">Leaderboard</a>
+   <a href="#estadisticas" data-v="estadisticas">Estadísticas</a>
    <a href="#reglamento" data-v="reglamento">Reglamento</a>
    <a href="#admin" data-v="admin" id="navAdmin" hidden>Organizador</a>
   </nav>
@@ -133,6 +135,39 @@ nav a.on{background:var(--bg);color:var(--ink);opacity:1}
 </style>
 <main class="wrap stand" id="v-posiciones" hidden>
  <div id="standBody"></div>
+</main>
+
+<style>
+.lbt td,.lbt th{white-space:nowrap}.lbt td:nth-child(2){white-space:normal;min-width:9em}
+.lbt tr.mine td{background:color-mix(in srgb,var(--acc) 22%,transparent)}
+.lbt tr.sep td{background:var(--g2);font-weight:600;color:var(--mut);font-size:13px}
+.lbt tr.out td{opacity:.55}
+.num{text-align:end;font-variant-numeric:tabular-nums}
+.pk{display:inline-block;min-width:26px;text-align:center;border-radius:99px;padding:1px 8px;font-size:12px;font-weight:600;background:var(--g);color:#fff}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.top input{max-width:280px}
+</style>
+<main class="wrap stand" id="v-leaderboard" hidden>
+ <section class="card">
+  <div class="top"><div><h2 id="lbTitle" style="font-size:24px">Leaderboard</h2><p class="mut" id="lbSub" style="margin:4px 0 0"></p></div><input id="lbQ" type="search" placeholder="Buscar jugador…" aria-label="Buscar jugador en el leaderboard"></div>
+  <div class="scroll"><table class="lbt"><thead><tr><th>Pos</th><th>Jugador</th><th class="num">Total</th><th class="num">Hoy</th><th>Hoyo</th><th class="num">R1</th><th class="num">R2</th><th class="num">R3</th><th class="num">R4</th><th id="lbPickH">Equipos</th></tr></thead><tbody id="lbBody"></tbody></table></div>
+ </section>
+</main>
+
+<style>
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;margin-top:16px}
+.bars .b{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:5px 0}
+.bars .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bars .tr{height:14px;border-radius:7px;background:var(--g2);overflow:hidden}
+.bars .fl{height:100%;border-radius:7px;background:var(--g)}
+.bars .fl.acc{background:var(--acc)}
+.bars .v{font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.hl div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.hl span{font-size:13px;color:var(--mut)}.hl b{display:block;font:600 20px/1.2 Outfit,sans-serif;margin:4px 0}.hl small{color:var(--mut)}
+</style>
+<main class="wrap stand" id="v-estadisticas" hidden>
+ <div id="statsBody"></div>
 </main>
 
 <style>
@@ -287,9 +322,9 @@ function nameLike(c){return /^[A-Za-zÀ-ÿ'’.,\- ]+( \(a\))?$/.test(c)&&c.repl
 function fixName(c){c=c.replace(/\s*\(a\)\s*$/,'').trim();if(/,/.test(c)){const[a,b]=c.split(',').map(s=>s.trim());if(a&&b)c=b+' '+a}return c}
 
 /* ---------- views ---------- */
-function route(){let h=location.hash.slice(1);if(!['equipo','posiciones','reglamento','admin'].includes(h))h='equipo';if(h==='admin'&&!S.admin)h='equipo';if(!S.session)h='login';view=h;
+function route(){let h=location.hash.slice(1);if(!['equipo','posiciones','leaderboard','estadisticas','reglamento','admin'].includes(h))h='equipo';if(h==='admin'&&!S.admin)h='equipo';if(!S.session)h='login';view=h;
  $('#nav').hidden=!S.session;
- for(const v of ['login','equipo','posiciones','reglamento','admin'])document.getElementById('v-'+v).hidden=v!==h;
+ for(const v of ['login','equipo','posiciones','leaderboard','estadisticas','reglamento','admin'])document.getElementById('v-'+v).hidden=v!==h;
  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===h));render()}
 addEventListener('hashchange',route);
 
@@ -323,7 +358,7 @@ function compute(){
  return{rows:[...qual,...rest],pot,rem,cats,unclaimed,vacant}}
 
 /* ---------- render ---------- */
-function render(){renderHead();if(view==='equipo')renderPick();if(view==='posiciones')renderStand();if(view==='reglamento')renderRules();if(view==='admin')renderAdmin()}
+function render(){renderHead();if(view==='equipo')renderPick();if(view==='posiciones')renderStand();if(view==='leaderboard')renderBoard();if(view==='estadisticas')renderStats();if(view==='reglamento')renderRules();if(view==='admin')renderAdmin()}
 function renderHead(){const c=S.cfg;$('#tName').textContent=c.name||'Polla de golf';document.title=c.name||'Polla de golf';
  $('#fFee').textContent=money(c.fee);$('#fPrize').textContent='3 × '+money(c.prize);
  $('#fDead').textContent=c.deadline?new Date(c.deadline).toLocaleString('es-AR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'A definir';
@@ -368,6 +403,61 @@ function renderStand(){
  <div class="card"><h2 style="font-size:22px">Pronósticos</h2><div class="scroll"><table><thead><tr><th>Participante</th><th>Ganador</th><th>Score</th><th>Corte</th></tr></thead><tbody>
  ${R.rows.map(t=>`<tr><td>${esc(t.nick)}</td><td>${esc(t.pw||'—')}</td><td>${fmtS(t.ps)}</td><td>${fmtS(t.pc)}</td></tr>`).join('')}</tbody></table></div></div></div>`}
 
+function boardList(){return (S.sync&&S.sync.board)||[]}
+function scoreOf(n){const x=S.res.scores[norm(n)];if(x)return x;const b=boardList().find(e=>norm(e.n)===norm(n));return b?{s:b.s,st:b.x?(b.h==='CUT'?'cut':'cut'):'in',pos:b.p}:null}
+function stTxt(x){return !x?'—':x.st==='cut'?'CUT':x.st==='wd'?'WD':fmtS(x.s)}
+function teeTxt(h){if(/^\d{4}-\d\d-\d\dT/.test(h)){const d=new Date(h);return isNaN(d)?'':d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})}return h}
+function pickMap(){const m=new Map();for(const t of (S.pub?S.pub.teams:[]))for(const n of t.players||[]){const k=norm(n);if(!m.has(k))m.set(k,{n,who:[]});m.get(k).who.push(t.nick)}return m}
+function renderBoard(){
+ const b=boardList(),y=S.sync||{},q=norm($('#lbQ').value);
+ $('#lbTitle').textContent=y.espnEvent||'Leaderboard';
+ $('#lbSub').textContent=b.length?[y.espnStatus,y.espnAt?'actualizado '+ago(y.espnAt):''].filter(Boolean).join(' · '):'';
+ const picks=pickMap(),mine=new Set((S.entries.find(e=>e.owner===S.me)?.players||[]).map(norm));
+ $('#lbPickH').textContent=S.pub?'Equipos':'Tuyo';
+ if(!b.length){$('#lbBody').innerHTML='<tr><td colspan="10" class="mut">El leaderboard aparece cuando la actualización automática lee el torneo en ESPN. Revisá que el nombre del torneo esté cargado en Organizador.</td></tr>';return}
+ let sep=false;
+ $('#lbBody').innerHTML=b.filter(e=>!q||norm(e.n).includes(q)).map(e=>{
+  const k=norm(e.n),pk=picks.get(k),me=mine.has(k);
+  let pre='';if(e.x&&!sep&&!q){sep=true;pre='<tr class="sep"><td colspan="10">Fuera del torneo (corte o retiro)</td></tr>'}
+  const who=S.pub?(pk?`<span class="pk" title="${esc(pk.who.join(', '))}">${pk.who.length}</span>`:''):(me?'<span class="pk">✓</span>':'');
+  return pre+`<tr class="${me?'mine':''} ${e.x?'out':''}"><td>${esc(e.p)}</td><td><b>${esc(e.n)}</b>${pk&&S.pub?'<br><span class="mut">'+esc(pk.who.join(', '))+'</span>':''}</td><td class="num"><b>${e.x?esc(e.h):fmtS(e.s)}</b></td><td class="num">${e.t===null||e.t===undefined?'—':fmtS(e.t)}</td><td>${esc(e.x?'':teeTxt(e.h))}</td>${[0,1,2,3].map(i=>`<td class="num">${e.r&&e.r[i]?e.r[i]:'—'}</td>`).join('')}<td>${who}</td></tr>`}).join('')||'<tr><td colspan="10" class="mut">Sin resultados.</td></tr>'}
+function bars(rows,max,cls=''){return rows.map(r=>`<div class="b"><span class="nm" title="${esc(r.label)}">${esc(r.label)}</span><div class="tr"><div class="fl ${r.hit?'acc':cls}" style="width:${max?Math.max(3,Math.round(r.v/max*100)):0}%"></div></div><span class="v">${r.txt}</span></div>`).join('')}
+function renderStats(){
+ const el=$('#statsBody');
+ if(!S.pub){el.innerHTML=`<div class="card"><h2>Las estadísticas aparecen al publicar los equipos</h2><p class="mut">Mientras la entrega está abierta los equipos son privados. Cuando el organizador cierre la entrega vas a ver acá los jugadores más elegidos, los pronósticos y más.</p></div>`;return}
+ const T=S.pub.teams,N=T.length||1,r=S.res,picks=[...pickMap().values()].sort((a,b)=>b.who.length-a.who.length||a.n.localeCompare(b.n));
+ const R=compute();
+ const most=picks.slice(0,15).map(p=>{const x=scoreOf(p.n);return{label:p.n,v:p.who.length,txt:`${p.who.length} · ${Math.round(p.who.length/N*100)}% · ${stTxt(x)}`}});
+ const cnt=(arr)=>{const m=new Map();arr.forEach(v=>m.set(v,(m.get(v)||0)+1));return[...m.entries()]};
+ const pw=cnt(T.map(t=>t.pw||'—')).sort((a,b)=>b[1]-a[1]).map(([n,v])=>({label:n,v,txt:v+(v===1?' equipo':' equipos'),hit:r.winner&&norm(n)===norm(r.winner)}));
+ const ps=cnt(T.map(t=>t.ps).filter(isNum).map(Number)).sort((a,b)=>a[0]-b[0]).map(([n,v])=>({label:fmtS(n),v,txt:String(v),hit:isNum(r.winScore)&&n===+r.winScore}));
+ const pc=cnt(T.map(t=>t.pc).filter(isNum).map(Number)).sort((a,b)=>a[0]-b[0]).map(([n,v])=>({label:fmtS(n),v,txt:String(v),hit:isNum(r.cutLine)&&n===+r.cutLine}));
+ const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+ const avgPs=avg(T.map(t=>t.ps).filter(isNum).map(Number)),avgPc=avg(T.map(t=>t.pc).filter(isNum).map(Number));
+ const uniq=picks.filter(p=>p.who.length===1);
+ const alive=R.rows.map(t=>t.mc);const full=R.rows.filter(t=>t.mc===7).length;
+ const sc=p=>{const x=scoreOf(p.n);return x&&x.st==='in'&&isNum(x.s)?+x.s:null};
+ const gem=uniq.filter(p=>sc(p)!==null).sort((a,b)=>sc(a)-sc(b))[0];
+ const pickedSet=new Set(picks.map(p=>norm(p.n)));
+ const orphan=boardList().filter(e=>!e.x&&isNum(e.s)&&!pickedSet.has(norm(e.n))).sort((a,b)=>a.s-b.s||a.o-b.o)[0];
+ const best=picks.filter(p=>sc(p)!==null).sort((a,b)=>sc(a)-sc(b))[0];
+ const f1=n=>n===null?'—':(Math.round(n*10)/10).toLocaleString('es-AR');
+ const tile=(t,b,s)=>`<div><span>${t}</span><b>${b}</b><small>${s}</small></div>`;
+ el.innerHTML=`<div class="hl">
+  ${tile('Jugador más elegido',esc(picks[0]?picks[0].n:'—'),picks[0]?`${picks[0].who.length} de ${T.length} equipos · ${stTxt(scoreOf(picks[0].n))}`:'')}
+  ${tile('Mejor jugador elegido',esc(best?best.n:'—'),best?`${fmtS(sc(best))} · lo tienen ${best.who.length}`:'Sin scores todavía')}
+  ${tile('La joya',esc(gem?gem.n:'—'),gem?`Solo lo eligió ${esc(gem.who[0])} · ${fmtS(sc(gem))}`:'Ningún jugador único con score')}
+  ${tile('El que nadie eligió',esc(orphan?orphan.n:'—'),orphan?`${esc(orphan.p)} · ${fmtS(orphan.s)}`:'Sin datos del leaderboard')}
+  ${tile('Equipos con los 7 vivos',`${full} de ${T.length}`,r.cutDone?`Promedio: ${f1(avg(alive))} jugadores pasaron el corte`:'El corte todavía no se definió')}
+  ${tile('Jugadores distintos elegidos',String(picks.length),`${uniq.length} los eligió un solo equipo`)}
+ </div>
+ <div class="sgrid">
+  <section class="card"><h2 style="font-size:22px">Jugadores más elegidos</h2><p class="mut">Cantidad de equipos · porcentaje · score actual</p><div class="bars">${bars(most,picks[0]?picks[0].who.length:0)}</div></section>
+  <section class="card"><h2 style="font-size:22px">¿Quién gana el torneo?</h2><p class="mut">Pronóstico de cada equipo${r.winner?'. En amarillo, el ganador':''}.</p><div class="bars">${bars(pw,pw[0]?pw[0].v:0)}</div></section>
+  <section class="card"><h2 style="font-size:22px">Score del campeón</h2><p class="mut">Promedio pronosticado: <b>${avgPs===null?'—':fmtS(Math.round(avgPs))}</b>${isNum(r.winScore)?` · real: <b>${fmtS(r.winScore)}</b>`:''}</p><div class="bars">${bars(ps,Math.max(0,...ps.map(x=>x.v)))}</div></section>
+  <section class="card"><h2 style="font-size:22px">Línea de corte</h2><p class="mut">Promedio pronosticado: <b>${avgPc===null?'—':fmtS(Math.round(avgPc))}</b>${isNum(r.cutLine)?` · real: <b>${fmtS(r.cutLine)}</b>`:''}</p><div class="bars">${bars(pc,Math.max(0,...pc.map(x=>x.v)))}</div></section>
+  <section class="card"><h2 style="font-size:22px">Elecciones únicas</h2><p class="mut">Jugadores que eligió un solo equipo.</p><div class="scroll"><table><thead><tr><th>Jugador</th><th>Equipo</th><th>Score</th></tr></thead><tbody>${uniq.map(p=>`<tr><td>${esc(p.n)}</td><td>${esc(p.who[0])}</td><td>${stTxt(scoreOf(p.n))}</td></tr>`).join('')||'<tr><td colspan="3" class="mut">Ninguno.</td></tr>'}</tbody></table></div></section>
+ </div>`}
 function renderRules(){const c=S.cfg;document.querySelectorAll('.rFine').forEach(e=>e.textContent=money(c.fine)+' (total '+money(+c.fee+ +c.fine)+')');
  document.querySelectorAll('.rAb').forEach(e=>e.textContent=money(c.ab));document.querySelectorAll('.rPrize').forEach(e=>e.textContent=money(c.prize));document.querySelectorAll('.rFee').forEach(e=>e.textContent=money(c.fee))}
 
@@ -437,6 +527,7 @@ $('#bOut').addEventListener('click',async()=>{await sb.auth.signOut();location.h
 
 /* ---------- eventos: jugador ---------- */
 $('#q').addEventListener('input',renderPick);
+$('#lbQ').addEventListener('input',renderBoard);
 $('#filt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filt=b.dataset.f;document.querySelectorAll('#filt button').forEach(x=>x.classList.toggle('on',x===b));renderPick()});
 $('#plist').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b||locked())return;const n=b.dataset.add;
  if(draft.players.length>=7)return flash('Ya tenés 7 jugadores. Quitá uno para sumar otro.');
