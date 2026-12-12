@@ -5,7 +5,8 @@
 const URL_ = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
 const KEY = process.env.SUPABASE_SERVICE_KEY || '';
 const UA = 'Mozilla/5.0 (polla-golf sync)';
-const H = { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' };
+// Las claves nuevas de Supabase (sb_secret_...) van solo en "apikey"; las viejas (JWT, empiezan con eyJ) también en Authorization.
+const H = { apikey: KEY, 'Content-Type': 'application/json', ...(KEY.startsWith('eyJ') ? { Authorization: 'Bearer ' + KEY } : {}) };
 
 export const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
   .toLowerCase().replace(/\(a\)/g, '').replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -103,7 +104,9 @@ export function processField(cfg, ev, ranks) {
 }
 
 async function main() {
-  if (!URL_ || !KEY) throw new Error('Faltan los secretos SUPABASE_URL y SUPABASE_SERVICE_KEY');
+  if (!URL_ || !KEY) throw new Error('Faltan los secretos SUPABASE_URL y/o SUPABASE_SERVICE_KEY en GitHub (Settings > Secrets and variables > Actions)');
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(URL_)) throw new Error('SUPABASE_URL tiene que ser del estilo https://xxxx.supabase.co (sin nada después)');
+  if (KEY.startsWith('sb_publishable_')) throw new Error('SUPABASE_SERVICE_KEY tiene la clave publishable; tiene que ser la secret / service_role');
   const r = await fetch(`${URL_}/rest/v1/config?id=eq.1&select=*`, { headers: H });
   if (!r.ok) throw new Error('Supabase: ' + r.status + ' ' + await r.text());
   const cfg = (await r.json())[0];
