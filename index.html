@@ -69,6 +69,8 @@ nav a.on{background:#fff;color:var(--g);opacity:1}
 .m nav a{flex:1 1 0;flex-direction:column;gap:2px;padding:6px 2px;border-radius:12px;font-size:11px;font-weight:600;color:var(--mut);opacity:1}
 .m nav a svg{width:22px;height:22px}
 .m nav a.on{background:var(--g2);color:var(--g3)}
+.m nav a[data-v=reglamento]{display:none}
+.rlink{display:block;text-align:center;margin:18px 0 0;color:var(--g3);font-weight:600}
 .m body{padding-bottom:84px}
 .m .card{padding:16px;border-radius:16px}
 .m .wrap{padding:0 12px}
@@ -92,6 +94,7 @@ nav a.on{background:#fff;color:var(--g);opacity:1}
    <a href="#posiciones" data-v="posiciones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8"/></svg>Posiciones</a>
    <a href="#leaderboard" data-v="leaderboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V3l11 4-11 4"/><path d="M3 21h12"/></svg>Torneo</a>
    <a href="#estadisticas" data-v="estadisticas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>Stats</a>
+   <a href="#ranking" data-v="ranking"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/></svg>Ranking</a>
    <a href="#reglamento" data-v="reglamento"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h6"/></svg>Reglas</a>
    <a href="#admin" data-v="admin" id="navAdmin" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Admin</a>
   </nav>
@@ -159,6 +162,7 @@ nav a.on{background:#fff;color:var(--g);opacity:1}
    <p id="msg" class="mut" style="min-height:24px;margin:12px 0 8px"></p>
    <button class="pri" id="save" style="width:100%">Enviar mi equipo</button>
    <p class="mut" style="margin:10px 0 0">Tu equipo es privado hasta que el organizador cierre la entrega. Podés cambiarlo cuantas veces quieras antes del cierre.</p>
+   <a class="rlink" href="#reglamento">Ver reglamento</a>
   </section>
  </div>
  <div class="mbar" id="mbar"><b id="mbN">0/7</b><span>Tu equipo</span><button id="mbGo">Ver y enviar</button></div>
@@ -225,6 +229,10 @@ nav a.on{background:#fff;color:var(--g);opacity:1}
 </style>
 <main class="wrap stand" id="v-estadisticas" hidden>
  <div id="statsBody"></div>
+</main>
+
+<main class="wrap stand" id="v-ranking" hidden>
+ <div id="rankBody"></div>
 </main>
 
 <style>
@@ -348,8 +356,19 @@ details summary{cursor:pointer;font-weight:600;padding:8px 0}
  </section>
 
  <section class="card">
+  <h2>5 · Guardar en el historial</h2>
+  <p class="mut">Cuando termine el torneo, guardá los premios en el historial: con eso se arma el ranking anual. Cada premio se pasa a dólares con el blue (venta) de dolarhoy.com del momento en que guardás.</p>
+  <div class="row"><div><label for="hName">Torneo</label><input id="hName"></div><div><label for="hBlue">Dólar blue venta $</label><input id="hBlue" type="number" step="0.01" placeholder="Se trae solo"></div></div>
+  <div class="acts"><button id="bBlue">Traer blue de dolarhoy.com</button><button class="acc" id="bHist">Guardar en el historial</button></div>
+  <p class="mut" id="hMsg"></p>
+  <div id="hPrev"></div>
+  <h3 style="font-size:18px;margin-top:18px">Pollas guardadas</h3>
+  <div id="hList" class="mut">Todavía no hay pollas guardadas.</div>
+ </section>
+
+ <section class="card">
   <h2>Nueva polla</h2>
-  <p class="mut">Borra equipos, field, resultados y pagos para arrancar otro torneo. Conserva montos y nombre.</p>
+  <p class="mut">Borra equipos, field, resultados y pagos para arrancar otro torneo. Conserva montos, nombre y el historial. Antes, guardá la polla en el historial.</p>
   <div class="acts"><button id="bReset">Empezar una polla nueva</button></div>
  </section>
 </main>
@@ -383,9 +402,9 @@ function nameLike(c){return /^[A-Za-zÀ-ÿ'’.,\- ]+( \(a\))?$/.test(c)&&c.repl
 function fixName(c){c=c.replace(/\s*\(a\)\s*$/,'').trim();if(/,/.test(c)){const[a,b]=c.split(',').map(s=>s.trim());if(a&&b)c=b+' '+a}return c}
 
 /* ---------- views ---------- */
-function route(){let h=location.hash.slice(1);if(!['equipo','posiciones','leaderboard','estadisticas','reglamento','admin'].includes(h))h=S.pub?'posiciones':'equipo';if(h==='admin'&&!S.admin)h='equipo';if(!S.session)h='login';view=h;
+function route(){let h=location.hash.slice(1);if(!['equipo','posiciones','leaderboard','estadisticas','ranking','reglamento','admin'].includes(h))h=S.pub?'posiciones':'equipo';if(h==='admin'&&!S.admin)h='equipo';if(!S.session)h='login';view=h;
  $('#nav').hidden=!S.session;
- for(const v of ['login','equipo','posiciones','leaderboard','estadisticas','reglamento','admin'])document.getElementById('v-'+v).hidden=v!==h;
+ for(const v of ['login','equipo','posiciones','leaderboard','estadisticas','ranking','reglamento','admin'])document.getElementById('v-'+v).hidden=v!==h;
  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===h));render()}
 addEventListener('hashchange',route);
 
@@ -419,7 +438,7 @@ function compute(){
  return{rows:[...qual,...rest],pot,rem,cats,unclaimed,vacant}}
 
 /* ---------- render ---------- */
-function render(){renderHead();if(view==='equipo')renderPick();if(view==='posiciones')renderStand();if(view==='leaderboard')renderBoard();if(view==='estadisticas')renderStats();if(view==='reglamento')renderRules();if(view==='admin')renderAdmin()}
+function render(){renderHead();if(view==='equipo')renderPick();if(view==='posiciones')renderStand();if(view==='leaderboard')renderBoard();if(view==='estadisticas')renderStats();if(view==='ranking')renderRanking();if(view==='reglamento')renderRules();if(view==='admin')renderAdmin()}
 function renderHead(){const c=S.cfg;$('#tName').textContent=c.name||'Polla de golf';document.title=c.name||'Polla de golf';
  $('#fFee').textContent=money(c.fee);$('#fPrize').textContent='3 × '+money(c.prize);
  $('#fDead').textContent=c.deadline?new Date(c.deadline).toLocaleString('es-AR',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).replace(',','')+' h':'A definir';
@@ -533,11 +552,52 @@ function renderStats(){
   <section class="card"><h2 style="font-size:22px">Línea de corte</h2><p class="mut">Promedio pronosticado: <b>${avgPc===null?'—':fmtS(Math.round(avgPc))}</b>${isNum(r.cutLine)?` · real: <b>${fmtS(r.cutLine)}</b>`:''}</p><div class="bars">${bars(pc,Math.max(0,...pc.map(x=>x.v)))}</div></section>
   <section class="card"><h2 style="font-size:22px">Elecciones únicas</h2><p class="mut">Jugadores que eligió un solo equipo.</p><div class="scroll"><table><thead><tr><th>Jugador</th><th>Equipo</th><th>Score</th></tr></thead><tbody>${uniq.map(p=>`<tr><td>${esc(p.n)}</td><td>${esc(p.who[0])}</td><td>${stTxt(scoreOf(p.n))}</td></tr>`).join('')||'<tr><td colspan="3" class="mut">Ninguno.</td></tr>'}</tbody></table></div></section>
  </div>`}
+/* ---------- ranking anual ---------- */
+const usd=n=>'US$ '+Math.round(n||0).toLocaleString('es-AR');
+let rkYear=null,rkMode='usd';
+function rankAgg(year){const m=new Map();
+ for(const h of S.hist.filter(h=>h.year===year)){const b=+h.blue||1;
+  for(const r of h.rows||[]){if(!m.has(r.k))m.set(r.k,{k:r.k,nick:r.nick,usd:0,net:0,wins:0,pods:0,played:0,last:0});
+   const a=m.get(r.k);const t=new Date(h.closed_at).getTime();if(t>=a.last){a.nick=r.nick;a.last=t}
+   a.played++;a.usd+=+r.usd||0;a.net+=((+r.ars||0)-(+r.due||0))/b;if(r.win)a.wins++;if(r.pos&&r.pos<=3)a.pods++}}
+ return[...m.values()]}
+function renderRanking(){
+ const el=$('#rankBody');
+ if(S.histErr){el.innerHTML='<div class="card"><h2>Falta un paso</h2><p class="mut">El organizador tiene que correr el archivo <b>actualizar-historial.sql</b> en Supabase para activar el ranking.</p></div>';return}
+ const cur=new Date().getFullYear(),years=[...new Set([cur,...S.hist.map(h=>h.year)])].sort((a,b)=>b-a);
+ if(!rkYear||!years.includes(rkYear))rkYear=S.hist.some(h=>h.year===cur)||!S.hist.length?cur:years.find(y=>S.hist.some(h=>h.year===y));
+ const rows=rankAgg(rkYear).sort(rkMode==='usd'?(a,b)=>b.usd-a.usd||b.wins-a.wins:(a,b)=>b.wins-a.wins||b.usd-a.usd);
+ const val=a=>rkMode==='usd'?usd(a.usd):a.wins+(a.wins===1?' polla':' pollas');
+ let pos=0,prev=null;
+ const list=rows.map((a,i)=>{const v=rkMode==='usd'?Math.round(a.usd):a.wins;if(v!==prev){pos=i+1;prev=v}
+  return`<li><span class="ps ${pos<=3&&v>0?'p'+pos:''}">${pos}</span><span class="nm">${esc(a.nick)}<small class="mut" style="display:block;font-size:12px;font-weight:400">${a.wins} ${a.wins===1?'polla ganada':'pollas ganadas'} · ${usd(a.usd)}</small></span><span class="tot" style="font-size:20px">${val(a)}</span></li>`}).join('');
+ const tour=S.hist.filter(h=>h.year===rkYear).slice().reverse();
+ el.innerHTML=`<section class="card simple">
+  <div class="sh" style="justify-content:space-between"><h2>Ranking ${rkYear}</h2>${years.length>1?`<select id="rkY" style="width:auto">${years.map(y=>`<option ${y===rkYear?'selected':''}>${y}</option>`).join('')}</select>`:''}</div>
+  <p class="mut" style="margin:4px 0 12px">Premios de todas las pollas del año, pasados a dólares con el blue de dolarhoy.com al cierre de cada torneo.</p>
+  <div class="seg" id="rkMode" role="group" aria-label="Ordenar por"><button data-m="usd" class="${rkMode==='usd'?'on':''}">En dólares</button><button data-m="wins" class="${rkMode==='wins'?'on':''}">Pollas ganadas</button></div>
+  <ol class="rank" style="margin-top:8px">${list||'<li class="mut">Todavía no hay pollas guardadas este año.</li>'}</ol>
+ </section>
+ ${rows.length?`<h2 style="margin:28px 0 12px">Detalle ${rkYear}</h2><div class="card"><div class="scroll"><table class="stack"><thead><tr><th>Jugador</th><th class="num">Jugadas</th><th class="num">Ganadas</th><th class="num">Podios</th><th class="num">Ganado</th><th class="num">Neto</th></tr></thead><tbody>
+  ${rows.map(a=>`<tr><td><b>${esc(a.nick)}</b></td><td class="num">${a.played}</td><td class="num">${a.wins}</td><td class="num">${a.pods}</td><td class="num"><b>${usd(a.usd)}</b></td><td class="num ${a.net<0?'bad':'okc'}">${a.net<0?'−':''}${usd(Math.abs(a.net))}</td></tr>`).join('')}
+  </tbody></table></div><p class="mut" style="margin:10px 0 0">Neto: lo que ganó menos lo que pagó (inscripción y multas), en dólares de cada cierre.</p></div>`:''}
+ ${tour.length?`<h2 style="margin:28px 0 12px">Pollas del año</h2><div class="card"><div class="scroll"><table class="stack"><thead><tr><th>Torneo</th><th>Cierre</th><th>Ganador</th><th class="num">Premio</th><th class="num">Blue</th></tr></thead><tbody>
+  ${tour.map(h=>{const w=(h.rows||[]).filter(r=>r.win);return`<tr><td><b>${esc(h.name)}</b></td><td>${new Date(h.closed_at).toLocaleDateString('es-AR')}</td><td>${w.map(r=>esc(r.nick)).join(', ')||'—'}</td><td class="num">${w.length?usd(w[0].usd)+'<br><span class="mut">'+money(w[0].ars)+'</span>':'—'}</td><td class="num">${money(h.blue)}</td></tr>`}).join('')}
+  </tbody></table></div></div>`:''}`;
+ const y=$('#rkY');if(y)y.onchange=e=>{rkYear=+e.target.value;renderRanking()};
+ $('#rkMode').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;rkMode=b.dataset.m;renderRanking()}}
+function histRows(blue){return compute().rows.map(t=>{const ars=Math.round(t.prize+t.fixed);return{k:t.owner?'u:'+t.owner:'n:'+norm(t.nick),nick:t.nick,pos:t.pos||null,ars,usd:Math.round(ars/blue*100)/100,due:t.due,fixed:Math.round(t.fixed),win:t.pos===1}})}
+function renderHist(){
+ if(document.activeElement!==$('#hName')&&!$('#hName').value)$('#hName').value=S.cfg.name||'';
+ const b=+$('#hBlue').value;
+ if(S.pub&&b>0){const rows=histRows(b).filter(r=>r.ars>0);$('#hPrev').innerHTML=rows.length?`<div class="scroll"><table><thead><tr><th>Cobra</th><th class="num">Pesos</th><th class="num">Dólares</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.nick)}${r.win?' (1°)':''}</td><td class="num">${money(r.ars)}</td><td class="num"><b>${usd(r.usd)}</b></td></tr>`).join('')}</tbody></table></div>`:''}else $('#hPrev').innerHTML='';
+ $('#hList').innerHTML=S.histErr?'Falta correr <b>actualizar-historial.sql</b> en Supabase.':S.hist.length?`<div class="scroll"><table><tbody>${S.hist.slice().reverse().map(h=>`<tr><td><b>${esc(h.name)}</b><br><span class="mut">${new Date(h.closed_at).toLocaleString('es-AR',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})} · blue ${money(h.blue)}</span></td><td style="text-align:end"><button data-hdel="${esc(h.id)}" style="min-height:36px">Quitar</button></td></tr>`).join('')}</tbody></table></div>`:'Todavía no hay pollas guardadas.'}
 function renderRules(){const c=S.cfg;document.querySelectorAll('.rFine').forEach(e=>e.textContent=money(c.fine)+' (total '+money(+c.fee+ +c.fine)+')');
  document.querySelectorAll('.rAb').forEach(e=>e.textContent=money(c.ab));document.querySelectorAll('.rPrize').forEach(e=>e.textContent=money(c.prize));document.querySelectorAll('.rFee').forEach(e=>e.textContent=money(c.fee))}
 
 function renderAdmin(){
  const c=S.cfg,r=S.res;
+ renderHist();
  const F={cName:'name',cDead:'deadline',cFee:'fee',cFine:'fine',cAb:'ab',cPrize:'prize'};
  for(const[id,k]of Object.entries(F))if(document.activeElement!==$('#'+id))$('#'+id).value=c[k]??'';
  const nr=c.players.filter(p=>p.r).length;
@@ -579,10 +639,11 @@ function applyEntries(list){
  const mine=S.entries.find(e=>e.owner===S.me);
  if(mine&&!dirty){draft={nick:mine.nick||'',players:[...(mine.players||[])],pw:mine.pw||'',ps:mine.ps??'',pc:mine.pc??''};$('#save').textContent='Actualizar mi equipo'}
  S.mineId=mine?mine.id:null;
- S.pub=S.cfg.revealed?{teams:S.entries.map(e=>({id:e.id,nick:e.nick,players:e.players||[],pw:e.pw,ps:e.ps,pc:e.pc,updated_at:e.updated_at,email:e.email}))}:null}
+ S.pub=S.cfg.revealed?{teams:S.entries.map(e=>({id:e.id,owner:e.owner,nick:e.nick,players:e.players||[],pw:e.pw,ps:e.ps,pc:e.pc,updated_at:e.updated_at,email:e.email}))}:null}
 async function loadAll(){
  if(!sb||!S.session)return;
- const [c,e]=await Promise.all([sb.from('config').select('*').eq('id',1).single(),sb.from('entries').select('*').order('updated_at')]);
+ const [c,e,h]=await Promise.all([sb.from('config').select('*').eq('id',1).single(),sb.from('entries').select('*').order('updated_at'),sb.from('history').select('*').order('closed_at')]);
+ S.hist=h.error?[]:(h.data||[]);S.histErr=!!h.error;
  if(c.error){$('#conn').hidden=false;$('#conn').textContent='No se pudo leer la polla: '+c.error.message;return}
  if(Date.now()-lastEdit>4000)applyCfg(c.data);
  applyEntries(e.data);
@@ -693,6 +754,31 @@ $('#bReset').addEventListener('click',async e=>{const b=e.target;if(!b.dataset.s
  await up({players:[],locked:false,revealed:false,deadline:null,results:{...RDEF,scores:{}},money:{paid:{},ab:{}},sync:{}});
  lastEdit=0;await loadAll()});
 
+
+/* ---------- historial (organizador) ---------- */
+let blueInfo=null;
+async function fetchBlue(){$('#hMsg').textContent='Consultando dolarhoy.com…';
+ const {data,error}=await sb.rpc('blue_now');
+ if(error){$('#hMsg').textContent=/blue_now|function/.test(error.message)?'Falta correr actualizar-historial.sql en Supabase.':'No se pudo leer dolarhoy.com ('+error.message+'). Podés escribir el valor a mano.';return null}
+ blueInfo=data;$('#hBlue').value=data.venta;$('#hMsg').textContent=`Blue en dolarhoy.com: compra ${money(data.compra)} · venta ${money(data.venta)} (${new Date(data.at).toLocaleString('es-AR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}).`;renderHist();return data}
+$('#bBlue').addEventListener('click',fetchBlue);
+$('#hBlue').addEventListener('input',()=>{blueInfo=null;renderHist()});
+$('#bHist').addEventListener('click',async e=>{const b=e.target;
+ if(!S.pub)return flash('Primero cerrá la entrega y publicá los equipos.','#hMsg');
+ if(!b.dataset.sure){let v=+$('#hBlue').value;if(!(v>0)){const d=await fetchBlue();if(!d)return;v=+d.venta}
+  const name=$('#hName').value.trim()||S.cfg.name;const dup=S.hist.find(h=>h.name===name&&h.year===new Date().getFullYear());
+  b.dataset.sure=1;b.textContent='Confirmar';$('#hMsg').textContent=`Se guarda "${name}" con blue ${money(v)}${S.res.final?'':'. Ojo: el torneo todavía no figura como terminado'}${dup?'. Ya hay una polla con ese nombre este año: se reemplaza':''}. Tocá Confirmar.`;
+  setTimeout(()=>{delete b.dataset.sure;b.textContent='Guardar en el historial'},8000);return}
+ delete b.dataset.sure;b.textContent='Guardar en el historial';
+ const v=+$('#hBlue').value,name=$('#hName').value.trim()||S.cfg.name,year=new Date().getFullYear();
+ const row={name,year,closed_at:new Date().toISOString(),blue:v,blue_info:blueInfo&&+blueInfo.venta===v?blueInfo:{venta:v,fuente:'manual'},pot:Math.round(compute().pot),rows:histRows(v)};
+ const dup=S.hist.find(h=>h.name===name&&h.year===year);
+ const {error}=dup?await sb.from('history').update(row).eq('id',dup.id):await sb.from('history').insert(row);
+ if(error)return flash('No se pudo guardar: '+error.message,'#hMsg');
+ flash('Guardado en el historial. Ya aparece en Ranking.','#hMsg');await loadAll()});
+$('#hList').addEventListener('click',async e=>{const b=e.target.closest('[data-hdel]');if(!b)return;
+ if(!b.dataset.sure){b.dataset.sure=1;b.textContent='¿Seguro?';setTimeout(()=>{delete b.dataset.sure;b.textContent='Quitar'},4000);return}
+ const {error}=await sb.from('history').delete().eq('id',b.dataset.hdel);if(error)flash('No se pudo quitar: '+error.message,'#hMsg');await loadAll()});
 /* ---------- en vivo desde ESPN (cada 2 minutos) ---------- */
 const LIVE_MS=120000;
 S.live=null;S.resDb=null;
