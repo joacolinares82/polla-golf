@@ -20,6 +20,11 @@ export const toPar = v => {
   return parseInt(s, 10);
 };
 const clean = n => String(n || '').replace(/\s*\(a\)\s*$/i, '').trim();
+// ESPN deja el campo 'score' con las rondas terminadas; el total en vivo es la suma de las rondas (incluida la que se está jugando).
+export const totPar = (c, nR = 4) => {
+  const v = (c.linescores || []).slice(0, nR).map(l => toPar(l?.displayValue)).filter(x => x !== null);
+  return v.length ? v.reduce((a, b) => a + b, 0) : toPar(c.score);
+};
 
 async function getJSON(url) {
   const r = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json' } });
@@ -63,7 +68,7 @@ export function processLeaderboard(cfg, ev) {
       if (first.length === cutRound && first.every(v => v !== null)) madeR.push(first.reduce((a, b) => a + b, 0));
     }
     if (scores[k]?.m) continue;
-    scores[k] = { s: st === 'in' ? toPar(c.score) : null, st };
+    scores[k] = { s: st === 'in' ? totPar(c, nRounds) : null, st };
   }
   res.scores = scores;
   if (anyCut) res.cutDone = true;
@@ -102,7 +107,7 @@ export function buildBoard(ev) {
       i: c.athlete?.headshot?.href ? String(c.athlete.id || '') : '',
       p: out ? '-' : (st.position?.displayName || '-'),
       n: clean(c.athlete?.displayName),
-      s: out ? null : toPar(c.score),
+      s: out ? null : totPar(c, ev.tournament?.numberOfRounds || 4),
       t: !out && thru > 0 && cur ? toPar(cur.displayValue) : null,
       h: out ? (/^(CUT|MC)$/.test(sd) ? 'CUT' : (sd || 'OUT')) : thru >= 18 ? 'F' : thru > 0 ? String(thru) : (st.teeTime || ''),
       r: ls.slice(0, 4).map((l, i) => (l && Number(l.value) > 0 && !(i === per - 1 && thru > 0 && thru < 18) ? Number(l.value) : null)),

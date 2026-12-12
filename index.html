@@ -1003,8 +1003,10 @@ const LIVE_MS=120000;
 S.live=null;S.resDb=null;
 const toPar2=v=>{if(v==null)return null;if(typeof v==='object')v=v.displayValue??v.value;const t=String(v).trim().toUpperCase();if(t==='E'||t==='EVEN')return 0;if(!/^[+-]?\d+$/.test(t))return null;return parseInt(t,10)};
 const cleanN=n=>String(n||'').replace(/\s*\(a\)\s*$/i,'').trim();
+// ESPN deja el campo 'score' con las rondas terminadas; el total en vivo es la suma de las rondas (incluida la que se está jugando).
+const totPar=(c,nR=4)=>{const v=(c.linescores||[]).slice(0,nR).map(l=>toPar2(l?.displayValue)).filter(x=>x!==null);return v.length?v.reduce((a,b)=>a+b,0):toPar2(c.score)};
 function liveBoard(ev){const cs=ev.competitions[0].competitors||[];return cs.map(c=>{const st=c.status||{};const sd=String(st.type?.shortDetail||st.displayValue||'').toUpperCase();const out=st.type?.name==='STATUS_CUT'||/^(CUT|MC|WD|DQ|MDF|DNS)$/.test(sd);const ls=c.linescores||[];const per=st.period||0;const cur=ls.find(l=>l&&l.period===per)||ls[per-1];const thru=Number(st.thru)||0;
- return{i:c.athlete?.headshot?.href?String(c.athlete.id||''):'',p:out?'-':(st.position?.displayName||'-'),n:cleanN(c.athlete?.displayName),s:out?null:toPar2(c.score),t:!out&&thru>0&&cur?toPar2(cur.displayValue):null,h:out?(/^(CUT|MC)$/.test(sd)?'CUT':(sd||'OUT')):thru>=18?'F':thru>0?String(thru):(st.teeTime||''),r:ls.slice(0,4).map((l,i)=>l&&Number(l.value)>0&&!(i===per-1&&thru>0&&thru<18)?Number(l.value):null),o:c.sortOrder||999,x:out?1:0}}).sort((a,b)=>a.x-b.x||a.o-b.o)}
+ return{i:c.athlete?.headshot?.href?String(c.athlete.id||''):'',p:out?'-':(st.position?.displayName||'-'),n:cleanN(c.athlete?.displayName),s:out?null:totPar(c,ev.tournament?.numberOfRounds||4),t:!out&&thru>0&&cur?toPar2(cur.displayValue):null,h:out?(/^(CUT|MC)$/.test(sd)?'CUT':(sd||'OUT')):thru>=18?'F':thru>0?String(thru):(st.teeTime||''),r:ls.slice(0,4).map((l,i)=>l&&Number(l.value)>0&&!(i===per-1&&thru>0&&thru<18)?Number(l.value):null),o:c.sortOrder||999,x:out?1:0}}).sort((a,b)=>a.x-b.x||a.o-b.o)}
 function liveResults(base,ev){
  const cs=ev.competitions[0].competitors||[],t=ev.tournament||{},cutRound=t.cutRound||0,nR=t.numberOfRounds||4;
  const res={...RDEF,...base,scores:{...(base.scores||{})}};const m=matcher();let anyCut=false;const madeR=[];
@@ -1013,7 +1015,7 @@ function liveResults(base,ev){
   const ls=(c.linescores||[]).filter(l=>l&&l.value!=null&&Number(l.value)>0);let st='in';
   if(out){if(/^(CUT|MC)$/.test(sd)){st='cut';anyCut=true}else st=(cutRound>0&&ls.length>cutRound)?'wd':'cut'}
   if(st!=='cut'&&cutRound>0){const f=(c.linescores||[]).slice(0,cutRound).map(l=>toPar2(l?.displayValue));if(f.length===cutRound&&f.every(v=>v!==null))madeR.push(f.reduce((a,b)=>a+b,0))}
-  if(res.scores[k]?.m)continue;res.scores[k]={s:st==='in'?toPar2(c.score):null,st}}
+  if(res.scores[k]?.m)continue;res.scores[k]={s:st==='in'?totPar(c,nR):null,st}}
  if(anyCut)res.cutDone=true;
  if(res.cutDone&&!isNum(res.cutLine)){if(madeR.length)res.cutLine=Math.max(...madeR);else if(cutRound>0&&t.cutScore)res.cutLine=t.cutScore}
  const done=ev.status?.type?.name==='STATUS_FINAL'||ev.status?.type?.completed===true;
