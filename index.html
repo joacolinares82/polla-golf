@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Polla de golf</title>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f0,#0d1611);--card:light-dark(#fff,#142219);--ink:light-dark(#13241a,#e6eee8);--mut:light-dark(#5a6a5f,#9db0a3);--line:light-dark(#dde4dc,#243a2d);--g:#1d5a38;--g2:light-dark(#e2eee5,#1a3324);--acc:#f2c230;--bad:light-dark(#b3261e,#ff8f85);--ok:light-dark(#1d7a45,#6fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
+button.pri{background:var(--g);color:#fff;border-color:var(--g)}button.acc{background:var(--acc);color:#1a1a1a;border-color:var(--acc)}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select,textarea{min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);width:100%}
+textarea{min-height:120px;font-size:14px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.mut{color:var(--mut);font-size:14px}.bad{color:var(--bad)}.okc{color:var(--ok)}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}th,td{text-align:start;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--mut);font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+header{background:var(--g);color:#fff;padding:28px 0 0}
+header h1{font-size:clamp(32px,5vw,48px)}
+.facts{display:flex;flex-wrap:wrap;gap:10px 28px;margin:14px 0 20px}
+.facts div{font-size:14px;opacity:.85}.facts b{display:block;font:600 22px Outfit,sans-serif;opacity:1}
+.pill{display:inline-block;background:var(--acc);color:#1a1a1a;border-radius:99px;padding:2px 12px;font-size:13px;font-weight:600;vertical-align:middle;margin-inline-start:8px}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav a{flex:none;color:#fff;text-decoration:none;padding:12px 16px;border-radius:10px 10px 0 0;font-weight:600;opacity:.8}
+nav a.on{background:var(--bg);color:var(--ink);opacity:1}
+</style>
+<header>
+ <div class="wrap">
+  <h1><span id="tName">Polla de golf</span><span class="pill" id="tState">Cargando…</span></h1>
+  <div class="facts">
+   <div>Inscripción<b id="fFee">—</b></div>
+   <div>Cierre de entrega<b id="fDead">—</b></div>
+   <div>Premios fijos<b id="fPrize">—</b></div>
+   <div>Pozo<b id="fPot">—</b></div>
+  </div>
+  <nav id="nav">
+   <a href="#equipo" data-v="equipo">Mi equipo</a>
+   <a href="#posiciones" data-v="posiciones">Posiciones</a>
+   <a href="#reglamento" data-v="reglamento">Reglamento</a>
+   <a href="#admin" data-v="admin" id="navAdmin" hidden>Organizador</a>
+  </nav>
+ </div>
+</header>
+<p class="wrap mut" id="conn" style="margin-top:12px">Conectando con la polla…</p>
+<div class="wrap" id="ubar" hidden style="display:flex;justify-content:flex-end;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px"><span class="mut" id="uMail"></span><button id="bOut" style="min-height:36px">Salir</button></div>
+
+<main class="wrap" id="v-login" hidden>
+ <section class="card" style="max-width:460px;margin:24px auto 40px">
+  <h2>Entrá con tu mail</h2>
+  <p class="mut">Te mandamos un link a tu casilla. Tocalo desde este mismo dispositivo y quedás adentro. No hace falta contraseña.</p>
+  <form id="fLogin"><label for="lMail">Tu mail</label><input id="lMail" type="email" autocomplete="email" required placeholder="nombre@gmail.com">
+  <button class="pri" style="width:100%;margin-top:14px">Mandame el link</button></form>
+  <p id="lMsg" class="mut" style="min-height:24px"></p>
+ </section>
+</main>
+
+<style>
+.builder{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;margin:12px auto 40px}
+@media(max-width:820px){.builder{grid-template-columns:minmax(0,1fr)}}
+.filt{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.filt button{min-height:38px;padding:0 12px;font-size:14px}.filt button.on{background:var(--g);color:#fff;border-color:var(--g)}
+.plist{max-height:560px;overflow-y:auto;border-top:1px solid var(--line)}
+.prow{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line)}
+.prow .nm{flex:1}.prow button{min-height:38px;padding:0 12px}
+.rk{flex:none;font-size:12px;font-weight:600;border-radius:6px;padding:2px 7px;background:var(--g2)}
+.rk.a{background:var(--acc);color:#1a1a1a}.rk.b{background:var(--g);color:#fff}
+.slots{display:grid;gap:6px;margin:12px 0}
+.slot{display:flex;align-items:center;gap:8px;min-height:46px;border:1px dashed var(--line);border-radius:10px;padding:4px 6px 4px 12px}
+.slot.full{border-style:solid;background:var(--g2)}.slot .nm{flex:1}
+.slot button{min-height:36px;padding:0 10px;border:0;background:transparent;color:var(--bad)}
+.cnt{display:flex;flex-wrap:wrap;gap:8px}.cnt span{font-size:13px;font-weight:600;border-radius:99px;padding:3px 10px;background:var(--g2)}.cnt span.over{background:var(--bad);color:#fff}
+.preds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.preds .w{grid-column:1/-1}
+</style>
+<main class="wrap" id="v-equipo">
+ <div class="builder">
+  <section class="card">
+   <h2>Elegí tus 7 jugadores</h2>
+   <p class="mut" style="margin:6px 0 0">Máximo 2 del Top 15 y 2 del puesto 16 al 30 del ranking mundial. El resto, libre.</p>
+   <input id="q" type="search" placeholder="Buscar jugador…" style="margin-top:12px" aria-label="Buscar jugador">
+   <div class="filt" id="filt">
+    <button data-f="all" class="on">Todos</button><button data-f="a">Top 15</button><button data-f="b">16–30</button><button data-f="c">Resto</button>
+   </div>
+   <div class="plist" id="plist"></div>
+  </section>
+  <section class="card">
+   <h2>Tu equipo</h2>
+   <div class="cnt" id="cnt" style="margin-top:10px"></div>
+   <div class="slots" id="slots"></div>
+   <h3 style="font-size:20px;margin-top:18px">Desafíos especiales</h3>
+   <div class="preds">
+    <div class="w"><label for="pw">Jugador ganador</label><input id="pw" list="fieldList" placeholder="Escribí y elegí de la lista"></div>
+    <div><label for="ps">Score del campeón</label><input id="ps" type="number" inputmode="numeric" placeholder="ej: -12"></div>
+    <div><label for="pc">Línea de corte</label><input id="pc" type="number" inputmode="numeric" placeholder="ej: +3"></div>
+    <div class="w"><label for="nick">Tu nombre en la polla</label><input id="nick" maxlength="30" placeholder="Como te conocen en el grupo"></div>
+   </div>
+   <datalist id="fieldList"></datalist>
+   <p id="msg" class="mut" style="min-height:24px;margin:12px 0 8px"></p>
+   <button class="pri" id="save" style="width:100%">Enviar mi equipo</button>
+   <p class="mut" style="margin:10px 0 0">Tu equipo es privado hasta que el organizador cierre la entrega. Podés cambiarlo cuantas veces quieras antes del cierre.</p>
+  </section>
+ </div>
+</main>
+
+<style>
+.stand{margin:18px auto 40px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.kpis div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.kpis b{display:block;font:600 26px Outfit,sans-serif}.kpis span{font-size:13px;color:var(--mut)}
+.chip{display:inline-block;font-size:13px;border-radius:7px;padding:2px 7px;margin:2px 3px 2px 0;background:var(--g2)}
+.chip.best{background:var(--g);color:#fff;font-weight:600}.chip.cut{text-decoration:line-through;opacity:.55}
+.pos{font:600 22px Outfit,sans-serif}.dead{opacity:.6}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;margin-top:16px}
+</style>
+<main class="wrap stand" id="v-posiciones" hidden>
+ <div id="standBody"></div>
+</main>
+
+<style>
+.rules{max-width:760px;margin:18px auto 40px}.rules h3{font-size:20px;margin:24px 0 6px}.rules li{margin:4px 0}
+</style>
+<main class="wrap" id="v-reglamento" hidden>
+ <article class="rules card">
+  <h2>Reglamento</h2>
+  <h3>1. Equipo y puntuación</h3>
+  <ul>
+   <li>Cada participante elige <b>7 jugadores</b> del field.</li>
+   <li>Del <b>Top 15</b> del ranking mundial (OWGR), máximo 2. Del <b>puesto 16 al 30</b>, máximo 2. Del resto del field, sin límite.</li>
+   <li>El resultado del equipo es la suma de los scores de sus <b>4 mejores jugadores</b> al terminar el torneo. Gana el número más bajo.</li>
+  </ul>
+  <h3>2. Corte y multas</h3>
+  <ul>
+   <li>Para competir por el remanente (1°, 2° y 3°) hay que tener <b>al menos 4 jugadores</b> que pasen el corte.</li>
+   <li>Si pasan el corte 4 o menos de tus 7 jugadores, pagás una multa de <b class="rFine"></b>. Para evitarla deben pasar al menos 5.</li>
+   <li>Salir del chat grupal antes de que termine el torneo suma otra multa de <b class="rAb"></b>.</li>
+  </ul>
+  <h3>3. Desafíos especiales</h3>
+  <p>Todos siguen participando aunque su equipo quede afuera en el corte. Cada desafío paga <b class="rPrize"></b>:</p>
+  <ul>
+   <li><b>Score ganador:</b> el score final del campeón. Si hay playoff, vale el score de los 72 hoyos.</li>
+   <li><b>Jugador ganador:</b> quién gana el torneo.</li>
+   <li><b>Línea de corte:</b> el número exacto del corte.</li>
+  </ul>
+  <p>Si aciertan varios, el premio se reparte entre ellos. Si no acierta nadie, el monto pasa al remanente.</p>
+  <h3>4. Premios</h3>
+  <p>Del pozo total se descuentan los tres premios fijos. El remanente se reparte entre los tres mejores equipos que cumplieron el requisito del corte: <b>70%</b> al 1°, <b>20%</b> al 2° y <b>10%</b> al 3°.</p>
+  <p class="mut">Criterio de la app para casos que el reglamento no aclara: si dos equipos empatan, suman los porcentajes de los puestos que ocupan y los reparten en partes iguales. Si menos de tres equipos cumplen el requisito, el porcentaje de los puestos vacíos queda sin asignar para que el grupo decida.</p>
+  <h3>Entrega</h3>
+  <p>Inscripción: <b class="rFee"></b>. Los equipos se cargan en esta app antes del cierre y se hacen públicos cuando el organizador cierra la entrega.</p>
+ </article>
+</main>
+
+<style>
+.adm{display:grid;gap:16px;margin:18px auto 40px}
+.adm h2{font-size:24px}.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:0 12px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.adm td input,.adm td select{min-height:38px;padding:4px 8px}
+.chk{display:flex;align-items:center;gap:8px;font-weight:600;margin:12px 0}.chk input{width:22px;min-height:22px}
+details summary{cursor:pointer;font-weight:600;padding:8px 0}
+</style>
+<main class="wrap adm" id="v-admin" hidden>
+ <section class="card">
+  <h2>1 · Datos de la polla</h2>
+  <div class="row">
+   <div><label for="cName">Nombre</label><input id="cName"></div>
+   <div><label for="cDead">Cierre de entrega</label><input id="cDead" type="datetime-local"></div>
+   <div><label for="cFee">Inscripción $</label><input id="cFee" type="number"></div>
+   <div><label for="cFine">Multa por corte $</label><input id="cFine" type="number"></div>
+   <div><label for="cAb">Multa por abandono $</label><input id="cAb" type="number"></div>
+   <div><label for="cPrize">Cada premio fijo $</label><input id="cPrize" type="number"></div>
+  </div>
+ </section>
+
+ <section class="card">
+  <h2>Actualización automática</h2>
+  <p class="mut">Con esto prendido, cada 5 minutos de jueves a domingo (y dos veces por día de lunes a miércoles) se lee el ranking de OWGR y el leaderboard de ESPN y se cargan solos el field, los rankings, los scores, el corte y el ganador. El ranking se congela cuando cerrás la entrega. Lo que corrijas a mano en Resultados queda fijo.</p>
+  <label class="chk"><input type="checkbox" id="cAuto"> Actualizar sola</label>
+  <label for="cEspn">Nombre del torneo tal como aparece en ESPN</label>
+  <input id="cEspn" placeholder="ej: U.S. Open">
+  <p class="mut" style="margin:6px 0 0">Solo se toman datos de ESPN si el torneo que muestra contiene este texto, así no se mezcla con el torneo de la semana anterior.</p>
+  <div id="syncInfo" class="mut" style="margin-top:12px"></div>
+ </section>
+
+ <section class="card">
+  <h2>2 · Field y ranking</h2>
+  <p class="mut">Copiá la tabla del leaderboard de <a href="https://www.espn.com.ar/golf/lideres">ESPN</a> (o una lista con un nombre por línea) y pegala en el primer cuadro. Después copiá el ranking de <a href="https://www.owgr.com/current-world-ranking">OWGR</a>, alcanza con los primeros 30 puestos, y pegalo en el segundo.</p>
+  <div class="row">
+   <div><label for="tField">Field</label><textarea id="tField" placeholder="Scottie Scheffler&#10;Rory McIlroy&#10;…"></textarea><div class="acts"><button id="bField">Cargar field</button></div></div>
+   <div><label for="tRank">Ranking OWGR</label><textarea id="tRank" placeholder="1  Scottie Scheffler&#10;2  Rory McIlroy&#10;…"></textarea><div class="acts"><button id="bRank">Aplicar ranking</button></div></div>
+  </div>
+  <p id="fMsg" class="mut"></p>
+  <details><summary id="fSum">Ver y corregir jugadores</summary>
+   <div class="acts" style="margin-bottom:8px"><input id="addP" placeholder="Agregar jugador a mano" style="flex:1"><button id="bAddP">Agregar</button></div>
+   <div class="scroll"><table><thead><tr><th>Jugador</th><th>Ranking</th><th>Grupo</th><th></th></tr></thead><tbody id="fTable"></tbody></table></div>
+  </details>
+ </section>
+
+ <section class="card">
+  <h2>3 · Entregas</h2>
+  <p class="mut" id="eInfo"></p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Participante</th><th>Jugadores</th><th>Pagó</th><th>Abandonó el chat</th><th></th></tr></thead><tbody id="eTable"></tbody></table></div>
+  <div class="acts"><button class="acc" id="bReveal">Cerrar entrega y publicar equipos</button><button id="bReopen">Reabrir entrega</button></div>
+ </section>
+
+ <section class="card">
+  <h2>Cargar el equipo de otra persona</h2>
+  <p class="mut">Para quien te manda el equipo por WhatsApp y no quiere entrar a la app. Escribí cada jugador y elegilo de la lista.</p>
+  <div class="row"><div><label for="oNick">Nombre en la polla</label><input id="oNick" maxlength="30"></div></div>
+  <div class="row" id="oPl"></div>
+  <div class="row">
+   <div><label for="oPw">Jugador ganador</label><input id="oPw" list="fieldList"></div>
+   <div><label for="oPs">Score del campeón</label><input id="oPs" type="number"></div>
+   <div><label for="oPc">Línea de corte</label><input id="oPc" type="number"></div>
+  </div>
+  <div class="acts"><button class="pri" id="bOther">Guardar equipo</button></div>
+  <p id="oMsg" class="mut"></p>
+ </section>
+
+ <section class="card">
+  <h2>4 · Resultados</h2>
+  <p class="mut">Se actualizan solos cada 5 minutos durante el torneo. Si hace falta, podés pegar el leaderboard de ESPN o corregir a mano cada jugador: lo que corrijas queda fijado.</p>
+  <textarea id="tLb" placeholder="Pegá acá la tabla del leaderboard"></textarea>
+  <div class="acts"><button class="pri" id="bLb">Actualizar scores</button></div>
+  <p id="lbMsg" class="mut"></p>
+  <div class="row">
+   <div><label for="rWin">Ganador del torneo</label><input id="rWin" list="fieldList"></div>
+   <div><label for="rWs">Score del campeón (72 hoyos)</label><input id="rWs" type="number"></div>
+   <div><label for="rCut">Línea de corte</label><input id="rCut" type="number"></div>
+  </div>
+  <label class="chk"><input type="checkbox" id="rCutDone"> El corte ya está definido (activa multas y requisito)</label>
+  <label class="chk"><input type="checkbox" id="rFinal"> Torneo terminado (resultados finales)</label>
+  <div class="scroll"><table class="stack"><thead><tr><th>Jugador elegido</th><th>Score</th><th>Estado</th><th>Fijado a mano</th><th>Lo tienen</th></tr></thead><tbody id="rTable"></tbody></table></div>
+ </section>
+
+ <section class="card">
+  <h2>Nueva polla</h2>
+  <p class="mut">Borra equipos, field, resultados y pagos para arrancar otro torneo. Conserva montos y nombre.</p>
+  <div class="acts"><button id="bReset">Empezar una polla nueva</button></div>
+ </section>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\(a\)/g,'').replace(/[^a-z ]/g,' ').replace(/\s+/g,' ').trim();
+const isNum=v=>v!==null&&v!==''&&v!==undefined&&!isNaN(v);
+const fmtS=v=>!isNum(v)?'—':+v===0?'E':(+v>0?'+'+(+v):''+(+v));
+const money=n=>'$'+Math.round(n).toLocaleString('es-AR');
+const bucket=r=>r>=1&&r<=15?'a':r>=16&&r<=30?'b':'c';
+const BL={a:'Top 15',b:'16–30',c:'Resto'};
+const DEF={name:'Polla de golf',fee:30000,fine:5000,ab:5000,prize:10000,deadline:'',players:[],locked:false,revealed:false,auto:true,espn:''};
+const RDEF={scores:{},winner:'',winScore:null,cutLine:null,cutDone:false,final:false};
+const S={cfg:{...DEF},res:{...RDEF},pub:null,mon:{paid:{},ab:{}},entries:[],sync:null,me:null,admin:false,db:null,user:null,ready:false};
+let draft={nick:'',players:[],pw:'',ps:'',pc:''},dirty=false,filt='all',view='equipo';
+
+/* ---------- helpers ---------- */
+function byName(){const m=new Map();for(const p of S.cfg.players)m.set(norm(p.n),p);return m}
+function key2(n){const w=norm(n).split(' ');return (w[0]||'')[0]+'|'+w[w.length-1]}
+function matcher(){const full=byName(),k=new Map();for(const p of S.cfg.players){const kk=key2(p.n);k.set(kk,k.has(kk)?null:p)}return n=>full.get(norm(n))||k.get(key2(n))||null}
+function rankOf(n){const p=byName().get(norm(n));return p?p.r||0:0}
+function locked(){const d=S.cfg.deadline?new Date(S.cfg.deadline).getTime():0;return !!S.cfg.locked||(d&&Date.now()>d)}
+function teamErr(ps){const c={a:0,b:0,c:0};ps.forEach(n=>c[bucket(rankOf(n))]++);if(c.a>2)return'Tenés más de 2 jugadores del Top 15.';if(c.b>2)return'Tenés más de 2 jugadores del puesto 16 al 30.';return''}
+const deb=(f,ms)=>{let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>f(...a),ms)}};
+const busy=id=>{const el=document.getElementById(id);return el&&el.contains(document.activeElement)};
+function cells(t){return t.split(/\r?\n/).flatMap(l=>l.split(/\t|\s{2,}|\|/)).map(s=>s.trim()).filter(Boolean)}
+function nameLike(c){return /^[A-Za-zÀ-ÿ'’.,\- ]+( \(a\))?$/.test(c)&&c.replace(/\(a\)/,'').trim().split(/\s+/).length>=2&&c.length<=40}
+function fixName(c){c=c.replace(/\s*\(a\)\s*$/,'').trim();if(/,/.test(c)){const[a,b]=c.split(',').map(s=>s.trim());if(a&&b)c=b+' '+a}return c}
+
+/* ---------- views ---------- */
+function route(){let h=location.hash.slice(1);if(!['equipo','posiciones','reglamento','admin'].includes(h))h='equipo';if(h==='admin'&&!S.admin)h='equipo';if(!S.session)h='login';view=h;
+ $('#nav').hidden=!S.session;
+ for(const v of ['login','equipo','posiciones','reglamento','admin'])document.getElementById('v-'+v).hidden=v!==h;
+ document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===h));render()}
+addEventListener('hashchange',route);
+
+/* ---------- compute ---------- */
+function compute(){
+ const c=S.cfg,r=S.res,teams=(S.pub&&S.pub.teams)||[];
+ const rows=teams.map(t=>{
+  const pl=(t.players||[]).map(n=>{const x=r.scores[norm(n)];return{n,s:x&&isNum(x.s)?+x.s:null,st:x?x.st:'in',best:false}});
+  const mc=pl.filter(p=>p.st!=='cut').length;
+  const scored=pl.filter(p=>p.st==='in'&&p.s!==null).sort((a,b)=>a.s-b.s);
+  const best=scored.slice(0,4);best.forEach(p=>p.best=true);
+  const total=best.length===4?best.reduce((a,p)=>a+p.s,0):null;
+  const q=r.cutDone?mc>=4:true;
+  const fine=r.cutDone&&mc<=4?+c.fine:0, ab=S.mon.ab[t.id]?+c.ab:0;
+  return{...t,pl,mc,q,total,fine,abf:ab,due:+c.fee+fine+ab,prize:0,fixed:0,pos:null}});
+ const pot=rows.reduce((a,t)=>a+t.due,0);
+ const cats=[
+  {label:'Jugador ganador',show:r.winner||'—',done:!!r.winner,hit:t=>norm(t.pw)&&norm(t.pw)===norm(r.winner)},
+  {label:'Score del campeón',show:fmtS(r.winScore),done:isNum(r.winScore),hit:t=>isNum(t.ps)&&+t.ps===+r.winScore},
+  {label:'Línea de corte',show:fmtS(r.cutLine),done:isNum(r.cutLine),hit:t=>isNum(t.pc)&&+t.pc===+r.cutLine}];
+ let unclaimed=0;
+ cats.forEach(k=>{k.win=k.done?rows.filter(k.hit):[];if(k.done&&!k.win.length)unclaimed+=+c.prize;k.win.forEach(t=>t.fixed+=c.prize/k.win.length)});
+ const rem=Math.max(0,pot-3*c.prize+unclaimed);
+ const pct=[.7,.2,.1];
+ const qual=rows.filter(t=>t.q&&t.total!==null).sort((a,b)=>a.total-b.total);
+ for(let i=0;i<qual.length;){let j=i;while(j<qual.length&&qual[j].total===qual[i].total)j++;
+  let share=0;for(let k=i;k<j;k++)share+=pct[k]||0;
+  for(let k=i;k<j;k++){qual[k].pos=i+1;qual[k].prize=rem*share/(j-i)}i=j}
+ const vacant=pct.slice(qual.length).reduce((a,b)=>a+b,0);
+ const rest=rows.filter(t=>!qual.includes(t)).sort((a,b)=>b.mc-a.mc||(a.total??999)-(b.total??999));
+ return{rows:[...qual,...rest],pot,rem,cats,unclaimed,vacant}}
+
+/* ---------- render ---------- */
+function render(){renderHead();if(view==='equipo')renderPick();if(view==='posiciones')renderStand();if(view==='reglamento')renderRules();if(view==='admin')renderAdmin()}
+function renderHead(){const c=S.cfg;$('#tName').textContent=c.name||'Polla de golf';document.title=c.name||'Polla de golf';
+ $('#fFee').textContent=money(c.fee);$('#fPrize').textContent='3 × '+money(c.prize);
+ $('#fDead').textContent=c.deadline?new Date(c.deadline).toLocaleString('es-AR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'A definir';
+ const st=S.res.final?'Finalizada':S.pub?'En juego':locked()?'Entrega cerrada':'Inscripción abierta';$('#tState').textContent=S.ready?st:'Cargando…';
+ $('#fPot').textContent=S.pub?money(compute().pot):(S.admin&&S.entries.length?money(S.entries.length*c.fee):'—');
+ $('#navAdmin').hidden=!S.admin;
+ $('#fieldList').innerHTML=S.cfg.players.map(p=>`<option value="${esc(p.n)}">`).join('')}
+
+function renderPick(){
+ const L=locked(),q=norm($('#q').value),m=byName();
+ const list=S.cfg.players.filter(p=>(filt==='all'||bucket(p.r)===filt)&&(!q||norm(p.n).includes(q)))
+  .sort((a,b)=>(a.r||9999)-(b.r||9999)||a.n.localeCompare(b.n));
+ const inT=new Set(draft.players.map(norm));
+ $('#plist').innerHTML=!S.cfg.players.length?'<p class="mut" style="padding:12px 0">El organizador todavía no cargó los jugadores del torneo.</p>':
+  list.map(p=>{const b=bucket(p.r);return`<div class="prow"><span class="rk ${b}">${p.r?'#'+p.r:'—'}</span><span class="nm">${esc(p.n)}</span><button data-add="${esc(p.n)}" ${inT.has(norm(p.n))||L?'disabled':''}>${inT.has(norm(p.n))?'Elegido':'Sumar'}</button></div>`}).join('')||'<p class="mut" style="padding:12px 0">Sin resultados.</p>';
+ const c={a:0,b:0,c:0};draft.players.forEach(n=>c[bucket(rankOf(n))]++);
+ $('#cnt').innerHTML=`<span>${draft.players.length}/7 jugadores</span><span class="${c.a>2?'over':''}">Top 15: ${c.a}/2</span><span class="${c.b>2?'over':''}">16–30: ${c.b}/2</span><span>Resto: ${c.c}</span>`;
+ $('#slots').innerHTML=Array.from({length:7},(_,i)=>{const n=draft.players[i];if(!n)return`<div class="slot"><span class="mut">Lugar ${i+1}</span></div>`;const r=rankOf(n);
+  return`<div class="slot full"><span class="rk ${bucket(r)}">${r?'#'+r:'—'}</span><span class="nm">${esc(n)}</span><button data-rm="${i}" ${L?'disabled':''} aria-label="Quitar ${esc(n)}">Quitar</button></div>`}).join('');
+ if(!busy('v-equipo')||!dirty){for(const k of ['pw','ps','pc','nick'])if(document.activeElement!==$('#'+k))$('#'+k).value=draft[k]??''}
+ ['pw','ps','pc','nick'].forEach(k=>$('#'+k).disabled=L);
+ $('#save').disabled=L||!S.db||!S.me;
+ if(L&&!$('#msg').dataset.k)$('#msg').textContent='La entrega está cerrada. '+(S.pub?'Mirá cómo va en Posiciones.':'');}
+
+function renderStand(){
+ const el=$('#standBody');
+ if(!S.pub){el.innerHTML=`<div class="card"><h2>Los equipos todavía no son públicos</h2><p class="mut">Se publican cuando el organizador cierra la entrega. Hasta entonces cada uno ve solo el suyo.</p></div>`;return}
+ const R=compute(),r=S.res;
+ const prov=r.final?'':'<span class="pill">Provisorio</span>';
+ el.innerHTML=`<div class="kpis"><div><span>Pozo total</span><b>${money(R.pot)}</b></div><div><span>Premios fijos</span><b>${money(3*S.cfg.prize)}</b></div><div><span>Remanente</span><b>${money(R.rem)}</b></div><div><span>1° · 2° · 3°</span><b>${money(R.rem*.7)} · ${money(R.rem*.2)} · ${money(R.rem*.1)}</b></div></div>
+ <div class="card"><h2 style="font-size:24px">Tabla de equipos ${prov}</h2>
+ <p class="mut">${S.sync&&S.sync.espnAt?'Leaderboard actualizado '+ago(S.sync.espnAt)+'. ':''}Cuentan los 4 mejores scores (en verde). ${r.cutDone?'Corte definido.':'El corte todavía no está definido: multas y requisito se aplican cuando se defina.'}</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>Pos</th><th>Participante</th><th>Equipo</th><th>Pasaron</th><th>Total</th><th>Paga</th><th>Cobra</th></tr></thead><tbody>
+ ${R.rows.map(t=>`<tr class="${t.q?'':'dead'}"><td class="pos">${t.pos?t.pos+'°':'—'}</td><td><b>${esc(t.nick)}</b>${t.q?'':'<br><span class="mut">Sin requisito</span>'}</td>
+ <td>${t.pl.map(p=>`<span class="chip ${p.best?'best':''} ${p.st==='cut'?'cut':''}">${esc(p.n)} ${p.st==='cut'?'CUT':p.st==='wd'?'WD':fmtS(p.s)}</span>`).join('')}</td>
+ <td>${t.mc}/7</td><td><b>${fmtS(t.total)}</b></td><td>${money(t.due)}${t.fine?'<br><span class="bad mut">multa corte</span>':''}${t.abf?'<br><span class="bad mut">multa abandono</span>':''}${S.mon.paid[t.id]?'<br><span class="okc mut">pagó</span>':''}</td>
+ <td>${t.prize+t.fixed>0?'<b>'+money(t.prize+t.fixed)+'</b>':'—'}</td></tr>`).join('')}
+ </tbody></table></div>${R.vacant>0&&r.cutDone?`<p class="mut">${Math.round(R.vacant*100)}% del remanente queda sin asignar porque menos de 3 equipos cumplen el requisito.</p>`:''}</div>
+ <div class="two"><div class="card"><h2 style="font-size:22px">Desafíos especiales</h2><div class="scroll"><table><thead><tr><th>Desafío</th><th>Resultado</th><th>Acertaron</th></tr></thead><tbody>
+ ${R.cats.map(k=>`<tr><td>${k.label}</td><td>${esc(k.show)}</td><td>${!k.done?'<span class="mut">Pendiente</span>':k.win.length?k.win.map(t=>esc(t.nick)).join(', ')+'<br><span class="mut">'+money(S.cfg.prize/k.win.length)+' c/u</span>':'<span class="mut">Nadie · pasa al remanente</span>'}</td></tr>`).join('')}
+ </tbody></table></div></div>
+ <div class="card"><h2 style="font-size:22px">Pronósticos</h2><div class="scroll"><table><thead><tr><th>Participante</th><th>Ganador</th><th>Score</th><th>Corte</th></tr></thead><tbody>
+ ${R.rows.map(t=>`<tr><td>${esc(t.nick)}</td><td>${esc(t.pw||'—')}</td><td>${fmtS(t.ps)}</td><td>${fmtS(t.pc)}</td></tr>`).join('')}</tbody></table></div></div></div>`}
+
+function renderRules(){const c=S.cfg;document.querySelectorAll('.rFine').forEach(e=>e.textContent=money(c.fine)+' (total '+money(+c.fee+ +c.fine)+')');
+ document.querySelectorAll('.rAb').forEach(e=>e.textContent=money(c.ab));document.querySelectorAll('.rPrize').forEach(e=>e.textContent=money(c.prize));document.querySelectorAll('.rFee').forEach(e=>e.textContent=money(c.fee))}
+
+function renderAdmin(){
+ const c=S.cfg,r=S.res;
+ const F={cName:'name',cDead:'deadline',cFee:'fee',cFine:'fine',cAb:'ab',cPrize:'prize'};
+ for(const[id,k]of Object.entries(F))if(document.activeElement!==$('#'+id))$('#'+id).value=c[k]??'';
+ const nr=c.players.filter(p=>p.r).length;
+ $('#fSum').textContent=`Ver y corregir jugadores (${c.players.length} en el field, ${nr} con ranking)`;
+ if(!busy('fTable'))$('#fTable').innerHTML=c.players.slice().sort((a,b)=>(a.r||9999)-(b.r||9999)||a.n.localeCompare(b.n)).map(p=>`<tr><td>${esc(p.n)}</td><td><input type="number" style="width:90px" data-rank="${esc(p.n)}" value="${p.r||''}" aria-label="Ranking de ${esc(p.n)}"></td><td><span class="rk ${bucket(p.r)}">${BL[bucket(p.r)]}</span></td><td><button data-del="${esc(p.n)}" style="min-height:36px">Quitar</button></td></tr>`).join('');
+ const src=S.pub?S.pub.teams:S.entries;
+ $('#eInfo').textContent=S.pub?`Entrega cerrada. ${S.pub.teams.length} equipos publicados.`:`${S.entries.length} equipos recibidos. Solo vos los ves hasta que cierres la entrega.`;
+ $('#eTable').innerHTML=src.length?src.map(t=>`<tr><td><b>${esc(t.nick||'Sin nombre')}</b>${t.updated_at?'<br><span class="mut">'+new Date(t.updated_at).toLocaleString('es-AR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'</span>':''}</td><td>${(t.players||[]).map(esc).join(', ')}<br><span class="mut">Ganador ${esc(t.pw||'—')} · score ${fmtS(t.ps)} · corte ${fmtS(t.pc)}</span></td>
+  <td><input type="checkbox" data-paid="${esc(t.id)}" ${S.mon.paid[t.id]?'checked':''} style="width:22px;min-height:22px" aria-label="Pagó"></td><td><input type="checkbox" data-ab="${esc(t.id)}" ${S.mon.ab[t.id]?'checked':''} style="width:22px;min-height:22px" aria-label="Abandonó"></td><td><button data-delent="${esc(t.id)}" style="min-height:36px">Quitar</button>${t.email?'':'<br><span class="mut">cargado por vos</span>'}</td></tr>`).join(''):'<tr><td colspan="5" class="mut">Todavía no llegó ningún equipo.</td></tr>';
+ $('#bReveal').disabled=!S.entries.length;$('#bReopen').disabled=!S.pub&&!c.locked;
+ if(!$('#oPl').children.length)$('#oPl').innerHTML=Array.from({length:7},(_,i)=>`<div><label for="oP${i}">Jugador ${i+1}</label><input id="oP${i}" list="fieldList"></div>`).join('');
+ if(document.activeElement!==$('#rWin'))$('#rWin').value=r.winner||'';
+ if(document.activeElement!==$('#rWs'))$('#rWs').value=isNum(r.winScore)?r.winScore:'';
+ if(document.activeElement!==$('#rCut'))$('#rCut').value=isNum(r.cutLine)?r.cutLine:'';
+ $('#rCutDone').checked=!!r.cutDone;$('#rFinal').checked=!!r.final;
+ const own=new Map();for(const t of src)for(const n of t.players||[]){const k=norm(n);if(!own.has(k))own.set(k,{n,who:[]});own.get(k).who.push(t.nick||'?')}
+ if(!busy('rTable'))$('#rTable').innerHTML=[...own.values()].sort((a,b)=>a.n.localeCompare(b.n)).map(o=>{const x=r.scores[norm(o.n)]||{};const k=esc(norm(o.n));
+  return`<tr><td><b>${esc(o.n)}</b></td><td><input type="number" style="width:90px" data-sc="${k}" value="${isNum(x.s)?x.s:''}" aria-label="Score"></td><td><select data-st="${k}" aria-label="Estado"><option value="in" ${x.st!=='cut'&&x.st!=='wd'?'selected':''}>En juego / pasó</option><option value="cut" ${x.st==='cut'?'selected':''}>No pasó el corte</option><option value="wd" ${x.st==='wd'?'selected':''}>Retiro tras el corte</option></select></td><td><input type="checkbox" data-man="${k}" ${x.m?'checked':''} style="width:22px;min-height:22px" aria-label="Fijado a mano"></td><td class="mut">${o.who.map(esc).join(', ')}</td></tr>`}).join('')||'<tr><td colspan="5" class="mut">Aparecen cuando lleguen equipos.</td></tr>';
+ $('#cAuto').checked=!!c.auto;if(document.activeElement!==$('#cEspn'))$('#cEspn').value=c.espn||'';
+ const y=S.sync||{};$('#syncInfo').innerHTML=[y.owgrAt?`Ranking OWGR: ${esc(y.owgrWeek||'')} · leído ${ago(y.owgrAt)}`:'Ranking OWGR: todavía no se leyó',y.espnAt?`ESPN: ${esc(y.espnEvent||'')} · ${esc(y.espnStatus||'')} · leído ${ago(y.espnAt)}`:'ESPN: todavía no se leyó',y.note?'Nota: '+esc(y.note):''].filter(Boolean).join('<br>')}
+function ago(t){const m=Math.round((Date.now()-t)/60000);return m<1?'recién':m<60?`hace ${m} min`:m<1440?`hace ${Math.round(m/60)} h`:new Date(t).toLocaleString('es-AR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}
+
+/* ---------- datos (Supabase) ---------- */
+const CFG=window.POLLA||{};
+const sb=(window.supabase&&CFG.url&&CFG.key&&!/PEGAR/.test(CFG.url))?window.supabase.createClient(CFG.url,CFG.key):null;
+S.db=sb;
+let lastEdit=0;
+const touch=()=>{lastEdit=Date.now()};
+const toLocal=iso=>{if(!iso)return'';const d=new Date(iso),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`};
+function applyCfg(c){
+ S.cfg={...DEF,name:c.name,fee:c.fee,fine:c.fine,ab:c.ab_fine,prize:c.prize,deadline:toLocal(c.deadline),locked:c.locked,revealed:c.revealed,auto:c.auto,espn:c.espn_filter,players:(c.players||[]).map(p=>({...p}))};
+ S.res={...RDEF,...(c.results||{}),scores:JSON.parse(JSON.stringify((c.results||{}).scores||{}))};
+ S.mon={paid:{...((c.money||{}).paid||{})},ab:{...((c.money||{}).ab||{})}};
+ S.sync=c.sync||null}
+function applyEntries(list){
+ S.entries=list||[];
+ const mine=S.entries.find(e=>e.owner===S.me);
+ if(mine&&!dirty){draft={nick:mine.nick||'',players:[...(mine.players||[])],pw:mine.pw||'',ps:mine.ps??'',pc:mine.pc??''};$('#save').textContent='Actualizar mi equipo'}
+ S.mineId=mine?mine.id:null;
+ S.pub=S.cfg.revealed?{teams:S.entries.map(e=>({id:e.id,nick:e.nick,players:e.players||[],pw:e.pw,ps:e.ps,pc:e.pc,updated_at:e.updated_at,email:e.email}))}:null}
+async function loadAll(){
+ if(!sb||!S.session)return;
+ const [c,e]=await Promise.all([sb.from('config').select('*').eq('id',1).single(),sb.from('entries').select('*').order('updated_at')]);
+ if(c.error){$('#conn').hidden=false;$('#conn').textContent='No se pudo leer la polla: '+c.error.message;return}
+ if(Date.now()-lastEdit>4000)applyCfg(c.data);
+ applyEntries(e.data);
+ S.ready=true;$('#conn').hidden=true;render()}
+async function up(fields){const {error}=await sb.from('config').update(fields).eq('id',1);if(error)flash('No se pudo guardar: '+error.message,view==='admin'?'#fMsg':'#msg')}
+const saveCfg=deb(()=>up({name:S.cfg.name,fee:+S.cfg.fee||0,fine:+S.cfg.fine||0,ab_fine:+S.cfg.ab||0,prize:+S.cfg.prize||0,deadline:S.cfg.deadline?new Date(S.cfg.deadline).toISOString():null,auto:!!S.cfg.auto,espn_filter:S.cfg.espn||''}),600);
+const savePlayers=deb(()=>up({players:S.cfg.players}),600);
+const saveRes=deb(()=>up({results:S.res}),600);
+const saveMon=deb(()=>up({money:S.mon}),300);
+function flash(t,el='#msg'){const m=$(el);if(!m)return;m.textContent=t;m.dataset.k=1;setTimeout(()=>delete m.dataset.k,4000)}
+function errText(e){return String(e&&e.message||e||'').replace(/^.*?exception:?\s*/i,'')}
+
+/* ---------- login ---------- */
+$('#fLogin').addEventListener('submit',async e=>{e.preventDefault();if(!sb)return;
+ const email=$('#lMail').value.trim();$('#lMsg').textContent='Enviando…';
+ const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});
+ $('#lMsg').textContent=error?('No se pudo enviar: '+error.message):`Listo. Revisá ${email} (y la carpeta de spam) y tocá el link.`});
+$('#bOut').addEventListener('click',async()=>{await sb.auth.signOut();location.hash='';location.reload()});
+
+/* ---------- eventos: jugador ---------- */
+$('#q').addEventListener('input',renderPick);
+$('#filt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filt=b.dataset.f;document.querySelectorAll('#filt button').forEach(x=>x.classList.toggle('on',x===b));renderPick()});
+$('#plist').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b||locked())return;const n=b.dataset.add;
+ if(draft.players.length>=7)return flash('Ya tenés 7 jugadores. Quitá uno para sumar otro.');
+ const err=teamErr([...draft.players,n]);if(err)return flash(err);
+ draft.players.push(n);dirty=true;flash('');renderPick()});
+$('#slots').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b||locked())return;draft.players.splice(+b.dataset.rm,1);dirty=true;renderPick()});
+['pw','ps','pc','nick'].forEach(k=>$('#'+k).addEventListener('input',e=>{draft[k]=e.target.value;dirty=true}));
+function buildEntry(d,m){
+ if(!d.nick.trim())return'Poné el nombre en la polla.';
+ if(d.players.length!==7)return'Faltan '+(7-d.players.length)+' jugadores.';
+ if(new Set(d.players.map(norm)).size!==7)return'Hay jugadores repetidos.';
+ const err=teamErr(d.players);if(err)return err;
+ if(!d.pw||!m(d.pw))return'Elegí al jugador ganador de la lista del field.';
+ if(!isNum(d.ps)||!isNum(d.pc))return'Completá el score del campeón y la línea de corte.';
+ return{nick:d.nick.trim(),players:d.players,pw:m(d.pw).n,ps:+d.ps,pc:+d.pc}}
+$('#save').addEventListener('click',async()=>{
+ if(locked())return flash('La entrega está cerrada.');
+ const row=buildEntry(draft,matcher());if(typeof row==='string')return flash(row);
+ $('#save').disabled=true;
+ const q=S.mineId?sb.from('entries').update(row).eq('id',S.mineId):sb.from('entries').insert(row);
+ const {error}=await q;
+ if(error)flash('No se pudo guardar: '+errText(error));else{dirty=false;flash('¡Listo! Tu equipo quedó guardado.');await loadAll()}
+ $('#save').disabled=false});
+
+/* ---------- eventos: organizador ---------- */
+const F={cName:'name',cDead:'deadline',cFee:'fee',cFine:'fine',cAb:'ab',cPrize:'prize'};
+for(const[id,k]of Object.entries(F))$('#'+id).addEventListener('input',e=>{touch();S.cfg[k]=e.target.type==='number'?+e.target.value||0:e.target.value;renderHead();saveCfg()});
+$('#cAuto').addEventListener('change',e=>{touch();S.cfg.auto=e.target.checked;saveCfg()});
+$('#cEspn').addEventListener('input',e=>{touch();S.cfg.espn=e.target.value;saveCfg()});
+$('#bField').addEventListener('click',()=>{touch();const seen=new Map(S.cfg.players.map(p=>[norm(p.n),p]));let add=0;
+ for(const c of cells($('#tField').value))if(nameLike(c)){const n=fixName(c);if(!seen.has(norm(n))){seen.set(norm(n),{n,r:0});add++}}
+ S.cfg.players=[...seen.values()];savePlayers();$('#tField').value='';flash(add+' jugadores agregados al field.','#fMsg');render()});
+$('#bRank').addEventListener('click',()=>{touch();const m=matcher();let rk=null,ok=0,miss=[];
+ S.cfg.players.forEach(p=>p.r=0);
+ for(const c of cells($('#tRank').value)){const mm=c.match(/^T?(\d{1,4})$/);if(mm){if(rk===null)rk=+mm[1];continue}
+  if(nameLike(c)&&rk!==null){const p=m(fixName(c));if(p){p.r=rk;ok++}else if(rk<=30)miss.push(rk+' '+fixName(c));rk=null}}
+ savePlayers();flash(`${ok} jugadores del field con ranking.`+(miss.length?` Del top 30 no están en el field: ${miss.join(', ')}.`:''),'#fMsg');render()});
+$('#bAddP').addEventListener('click',()=>{touch();const n=$('#addP').value.trim();if(!n)return;if(!byName().has(norm(n)))S.cfg.players.push({n,r:0});$('#addP').value='';savePlayers();render()});
+$('#fTable').addEventListener('change',e=>{const i=e.target.closest('[data-rank]');if(!i)return;touch();const p=byName().get(norm(i.dataset.rank));if(p){p.r=+i.value||0;savePlayers();const td=i.closest('tr').cells[2];td.innerHTML=`<span class="rk ${bucket(p.r)}">${BL[bucket(p.r)]}</span>`}});
+$('#fTable').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;touch();S.cfg.players=S.cfg.players.filter(p=>norm(p.n)!==norm(b.dataset.del));savePlayers();b.closest('tr').remove();renderHead()});
+$('#eTable').addEventListener('change',e=>{const t=e.target;if(t.dataset.paid){touch();S.mon.paid[t.dataset.paid]=t.checked;saveMon()}if(t.dataset.ab){touch();S.mon.ab[t.dataset.ab]=t.checked;saveMon()}});
+$('#eTable').addEventListener('click',async e=>{const b=e.target.closest('[data-delent]');if(!b)return;
+ if(!b.dataset.sure){b.dataset.sure=1;b.textContent='¿Seguro?';setTimeout(()=>{delete b.dataset.sure;b.textContent='Quitar'},4000);return}
+ const {error}=await sb.from('entries').delete().eq('id',b.dataset.delent);if(error)flash('No se pudo quitar: '+error.message,'#oMsg');await loadAll()});
+$('#bOther').addEventListener('click',async()=>{const m=matcher();
+ const pl=Array.from({length:7},(_,i)=>{const v=$('#oP'+i).value.trim();const p=v&&m(v);return p?p.n:v}).filter(Boolean);
+ const bad=pl.filter(n=>!m(n));if(bad.length)return flash('No están en el field: '+bad.join(', '),'#oMsg');
+ const row=buildEntry({nick:$('#oNick').value,players:pl,pw:$('#oPw').value,ps:$('#oPs').value,pc:$('#oPc').value},m);
+ if(typeof row==='string')return flash(row,'#oMsg');
+ const {error}=await sb.from('entries').insert({...row,owner:null});
+ if(error)return flash('No se pudo guardar: '+errText(error),'#oMsg');
+ ['oNick','oPw','oPs','oPc',...Array.from({length:7},(_,i)=>'oP'+i)].forEach(id=>$('#'+id).value='');
+ flash('Equipo de '+row.nick+' guardado.','#oMsg');await loadAll()});
+$('#bReveal').addEventListener('click',async e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='¿Seguro? Tocá de nuevo para publicar';setTimeout(()=>{delete b.dataset.sure;b.textContent='Cerrar entrega y publicar equipos'},5000);return}
+ delete b.dataset.sure;b.textContent='Cerrar entrega y publicar equipos';
+ await up({locked:true,revealed:true});lastEdit=0;await loadAll();flash('Equipos publicados.','#lbMsg')});
+$('#bReopen').addEventListener('click',async()=>{await up({locked:false,revealed:false});lastEdit=0;await loadAll()});
+$('#bLb').addEventListener('click',()=>{touch();const m=matcher(),cs=cells($('#tLb').value);let n=0;
+ for(let i=0;i<cs.length;i++){if(!nameLike(cs[i]))continue;const p=m(fixName(cs[i]));if(!p)continue;
+  let s=null,st='in';for(let j=i+1;j<Math.min(cs.length,i+5);j++){const v=cs[j].toUpperCase();
+   if(/^(CUT|MC|WD|DQ|DNS)$/.test(v)){st='cut';break}if(/^([+-]\d+|E|0)$/.test(v)){s=v==='E'?0:+v;break}}
+  const prev=S.res.scores[norm(p.n)]||{};S.res.scores[norm(p.n)]={s:s!==null?s:(st==='cut'?null:prev.s??null),st:st==='cut'?'cut':(prev.st==='wd'?'wd':'in'),m:true};n++}
+ saveRes();$('#tLb').value='';flash(n+' jugadores actualizados y fijados a mano.','#lbMsg');render()});
+$('#rTable').addEventListener('change',e=>{const t=e.target,k=t.dataset.sc||t.dataset.st||t.dataset.man;if(!k)return;touch();const x=S.res.scores[k]||{s:null,st:'in'};
+ if(t.dataset.man){x.m=t.checked}else{if(t.dataset.sc)x.s=t.value===''?null:+t.value;else x.st=t.value;x.m=true;const cb=t.closest('tr').querySelector('[data-man]');if(cb)cb.checked=true}
+ S.res.scores[k]=x;saveRes()});
+$('#rWin').addEventListener('change',e=>{touch();const p=matcher()(e.target.value);S.res.winner=p?p.n:e.target.value.trim();saveRes()});
+$('#rWs').addEventListener('input',e=>{touch();S.res.winScore=e.target.value===''?null:+e.target.value;saveRes()});
+$('#rCut').addEventListener('input',e=>{touch();S.res.cutLine=e.target.value===''?null:+e.target.value;saveRes()});
+$('#rCutDone').addEventListener('change',e=>{touch();S.res.cutDone=e.target.checked;saveRes()});
+$('#rFinal').addEventListener('change',e=>{touch();S.res.final=e.target.checked;saveRes()});
+$('#bReset').addEventListener('click',async e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Se borra todo. Tocá de nuevo para confirmar';setTimeout(()=>{delete b.dataset.sure;b.textContent='Empezar una polla nueva'},5000);return}
+ delete b.dataset.sure;b.textContent='Empezar una polla nueva';
+ const d=await sb.from('entries').delete().not('id','is',null);if(d.error)return flash('No se pudo borrar: '+d.error.message,'#fMsg');
+ await up({players:[],locked:false,revealed:false,deadline:null,results:{...RDEF,scores:{}},money:{paid:{},ab:{}},sync:{}});
+ lastEdit=0;await loadAll()});
+
+/* ---------- arranque ---------- */
+(async()=>{
+ if(!sb){$('#conn').textContent='Falta configurar la conexión: completá config.js con los datos de Supabase.';return}
+ sb.auth.onAuthStateChange((ev,session)=>{const was=!!S.session;S.session=session;S.me=session?session.user.id:null;if(!!session!==was)boot()});
+ const {data}=await sb.auth.getSession();S.session=data.session;S.me=data.session?data.session.user.id:null;
+ boot();
+ setInterval(()=>{if(!document.hidden)loadAll()},30000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadAll()});
+})();
+let booting=false;
+async function boot(){
+ if(booting)return;booting=true;
+ try{
+  if(!S.session){$('#conn').hidden=true;$('#ubar').hidden=true;S.ready=true;route();return}
+  $('#ubar').hidden=false;$('#uMail').textContent=S.session.user.email||'';
+  const a=await sb.rpc('is_admin');S.admin=!!a.data;
+  await loadAll();route();
+ }finally{booting=false}}
+}
+</script>
+</body>
+</html>
