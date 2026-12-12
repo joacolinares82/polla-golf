@@ -1,0 +1,32 @@
+name: Actualizar polla
+
+on:
+  schedule:
+    # Horarios en UTC (Argentina = UTC-3).
+    # Jueves a domingo, cada 5 minutos de 10:00 a 20:55 (hora argentina)
+    - cron: '*/5 13-23 * * 0,4,5,6'
+    # Jueves a domingo, cada 5 minutos de 21:00 a 21:55 (hora argentina; en UTC ya es el día siguiente)
+    - cron: '*/5 0 * * 0,1,5,6'
+    # ... y una última a las 22:00
+    - cron: '0 1 * * 0,1,5,6'
+    # Lunes a miércoles: ranking y field a las 11:17 y 18:17 (hora argentina)
+    - cron: '17 14,21 * * 1,2,3'
+  workflow_dispatch: {}
+
+concurrency:
+  group: polla-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/sync.mjs
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
