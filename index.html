@@ -74,7 +74,7 @@ nav a.on{background:#fff;color:var(--g);opacity:1}
 .m .ttl small{display:none}
 .m .st{margin-top:6px;font-size:12px;gap:6px}.m .st .pill{font-size:12px;padding:2px 10px}
 .m .facts{gap:8px;padding-bottom:12px}.m .facts div{padding:6px 11px;font-size:12px;border-radius:12px}.m .facts b{font-size:15px}
-.m .me{position:static;justify-content:flex-end;padding-top:8px}.m .me button{min-height:30px}
+.m .me{position:static;justify-content:flex-end;padding-top:8px}.m #uMail{display:none}.m .me button{min-height:30px}
 .m nav{position:fixed;z-index:20;left:0;right:0;bottom:0;padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 24px rgb(0 0 0/.08);justify-content:space-around;gap:0}
 .m nav a{flex:1 1 0;flex-direction:column;gap:2px;padding:6px 2px;border-radius:12px;font-size:11px;font-weight:600;color:var(--mut);opacity:1}
 .m nav a svg{width:22px;height:22px}
@@ -88,7 +88,7 @@ nav a.on{background:#fff;color:var(--g);opacity:1}
 <header>
  <svg class="art" viewBox="0 0 400 300" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><ellipse cx="220" cy="230" rx="190" ry="70"/><ellipse cx="220" cy="230" rx="140" ry="50"/><ellipse cx="220" cy="230" rx="90" ry="32"/><ellipse cx="220" cy="230" rx="14" ry="5" fill="#fff"/><path d="M220 228V40"/><path d="M220 42l90 26-90 26z" fill="#fff"/></svg>
  <div class="wrap" style="position:relative">
-  <div class="me" id="ubar" hidden><span id="uMail"></span><button id="bOut">Salir</button></div>
+  <div class="me" id="ubar" hidden><a href="#app" id="bApp" style="color:#fff;font-weight:600;text-decoration:none;border:1px solid rgb(255 255 255/.35);border-radius:12px;padding:5px 12px">App y avisos</a><span id="uMail"></span><button id="bOut">Salir</button></div>
   <div class="hd">
    <div class="logo"><img id="tLogo" alt="" hidden><svg id="tEmb" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#0e3b29"/><ellipse cx="32" cy="46" rx="18" ry="6" fill="#2c7a52"/><ellipse cx="32" cy="46" rx="3" ry="1.4" fill="#0a2c1f"/><path d="M32 46V14" stroke="#fff" stroke-width="2.4"/><path d="M33 15l15 5-15 5z" fill="#f5c400"/><circle cx="22" cy="44" r="3.2" fill="#fff"/></svg></div>
    <div class="ttl"><small>Polla de golf</small><h1 id="tName">Polla de golf</h1><div class="st"><span class="pill" id="tState">Cargando…</span><span id="tRound"></span></div></div>
@@ -267,6 +267,17 @@ nav a.on{background:#fff;color:var(--g);opacity:1}
 <main class="wrap stand" id="v-estadisticas" hidden>
  <div id="statsBody"></div>
 </main>
+
+<main class="wrap stand" id="v-app" hidden>
+ <section class="card simple">
+  <h2>App y avisos</h2>
+  <p class="mut" style="margin:6px 0 14px">Instalá la polla en tu celular y activá los avisos. Acá ves en qué estado está todo en este dispositivo.</p>
+  <div class="stp"><h3>1 · Instalar la app</h3><p id="apInst"></p><button class="pri" id="apInstBtn" hidden>Instalar</button></div>
+  <div class="stp"><h3>2 · Avisos</h3><p id="apPush"></p><button class="pri" id="apPushBtn" hidden>Activar avisos</button><button id="apPushOff" hidden>Desactivar en este celular</button></div>
+  <p class="mut" id="apMsg"></p>
+ </section>
+</main>
+<style>.stp{border-top:1px solid var(--line);padding:16px 0}.stp h3{font-size:18px;margin-bottom:6px}.stp p{margin:0 0 10px;line-height:1.45}.stp .ok{color:var(--ok);font-weight:600}</style>
 
 <main class="wrap stand" id="v-ranking" hidden>
  <div id="rankBody"></div>
@@ -448,9 +459,9 @@ function nameLike(c){return /^[A-Za-zÀ-ÿ'’.,\- ]+( \(a\))?$/.test(c)&&c.repl
 function fixName(c){c=c.replace(/\s*\(a\)\s*$/,'').trim();if(/,/.test(c)){const[a,b]=c.split(',').map(s=>s.trim());if(a&&b)c=b+' '+a}return c}
 
 /* ---------- views ---------- */
-function route(){let h=location.hash.slice(1);if(!['equipo','posiciones','leaderboard','estadisticas','ranking','reglamento','admin'].includes(h))h=S.pub?'posiciones':'equipo';if(h==='admin'&&!S.admin)h='equipo';if(!S.session)h='login';view=h;
+function route(){let h=location.hash.slice(1);if(!['equipo','posiciones','leaderboard','estadisticas','ranking','reglamento','admin','app'].includes(h))h=S.pub?'posiciones':'equipo';if(h==='admin'&&!S.admin)h='equipo';if(!S.session)h='login';view=h;
  $('#nav').hidden=!S.session;
- for(const v of ['login','equipo','posiciones','leaderboard','estadisticas','ranking','reglamento','admin'])document.getElementById('v-'+v).hidden=v!==h;
+ for(const v of ['login','equipo','posiciones','leaderboard','estadisticas','ranking','reglamento','admin','app'])document.getElementById('v-'+v).hidden=v!==h;
  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===h));render()}
 addEventListener('hashchange',route);
 
@@ -484,7 +495,7 @@ function compute(){
  return{rows:[...qual,...rest],pot,rem,cats,unclaimed,vacant}}
 
 /* ---------- render ---------- */
-function render(){renderHead();if(view==='equipo')renderPick();if(view==='posiciones')renderStand();if(view==='leaderboard')renderBoard();if(view==='estadisticas')renderStats();if(view==='ranking')renderRanking();if(view==='reglamento')renderRules();if(view==='admin')renderAdmin()}
+function render(){renderHead();if(view==='equipo')renderPick();if(view==='posiciones')renderStand();if(view==='leaderboard')renderBoard();if(view==='estadisticas')renderStats();if(view==='ranking')renderRanking();if(view==='app')renderAppPanel();if(view==='reglamento')renderRules();if(view==='admin')renderAdmin()}
 function renderHead(){const c=S.cfg;$('#tName').textContent=c.name||'Polla de golf';document.title=c.name||'Polla de golf';
  $('#fFee').textContent=money(c.fee);$('#fPrize').textContent='3 × '+money(c.prize);
  $('#fDead').textContent=c.deadline?new Date(c.deadline).toLocaleString('es-AR',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).replace(',','')+' h':'A definir';
@@ -927,8 +938,8 @@ const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigat
 const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 let installEvt=null,swReg=null;
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(r=>{swReg=r;renderAppBar()}).catch(()=>{});
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;renderAppBar()});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(r=>{swReg=r;renderAppBar();if(view==='app')renderAppPanel()}).catch(()=>{});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;renderAppBar();if(view==='app')renderAppPanel()});
 addEventListener('appinstalled',()=>{installEvt=null;renderAppBar()});
 const b64u=u8=>btoa(String.fromCharCode(...new Uint8Array(u8))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const ub64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');s+='='.repeat((4-s.length%4)%4);return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
@@ -937,11 +948,11 @@ async function pushState(){if(!swReg||!('PushManager' in window)||!S.cfg.vapid)r
 async function renderAppBar(){
  const bar=$('#appBar');if(!bar)return;if(!S.session){bar.hidden=true;return}
  let txt='',btn='',act=null;const ps=await pushState();
- if(!isStandalone()&&installEvt&&LS.get('abInst')!=='no'){txt='Instalá la polla en tu celular: queda con ícono propio y te llegan los avisos.';btn='Instalar';act='install'}
- else if(!isStandalone()&&isIOS&&LS.get('abInst')!=='no'){txt='Para instalarla en el iPhone: tocá Compartir (el cuadrado con la flecha) y después «Agregar a inicio». Abrila desde el ícono para recibir avisos.';act='ios'}
- else if(ps==='off'&&LS.get('abPush')!=='no'){txt='Activá los avisos para enterarte del cierre, el corte y cuando cambie el puntero.';btn='Activar avisos';act='push'}
+ if(!isStandalone()&&installEvt&&snoozeOk('abInst')){txt='Instalá la polla en tu celular: queda con ícono propio y te llegan los avisos.';btn='Instalar';act='install'}
+ else if(!isStandalone()&&isIOS&&snoozeOk('abInst')){txt='Para instalarla en el iPhone: tocá Compartir (el cuadrado con la flecha) y después «Agregar a inicio». Abrila desde el ícono para recibir avisos.';act='ios'}
+ else if(ps==='off'&&snoozeOk('abPush')){txt='Activá los avisos para enterarte del cierre, el corte y cuando cambie el puntero.';btn='Activar avisos';act='push'}
  bar.hidden=!act;bar.dataset.act=act||'';$('#abTxt').textContent=txt;$('#abGo').hidden=!btn;$('#abGo').textContent=btn}
-$('#abX').addEventListener('click',()=>{const a=$('#appBar').dataset.act;LS.set(a==='push'?'abPush':'abInst','no');renderAppBar()});
+$('#abX').addEventListener('click',()=>{const a=$('#appBar').dataset.act;LS.set(a==='push'?'abPush':'abInst',String(Date.now()));renderAppBar()});
 $('#abGo').addEventListener('click',async()=>{const a=$('#appBar').dataset.act;
  if(a==='install'&&installEvt){installEvt.prompt();await installEvt.userChoice.catch(()=>{});installEvt=null;renderAppBar();return}
  if(a==='push'){const r=await enablePush();$('#abTxt').textContent=r;$('#abGo').hidden=true;setTimeout(renderAppBar,4000)}});
@@ -966,6 +977,27 @@ $('#bVCopy').addEventListener('click',async()=>{try{await navigator.clipboard.wr
 $('#bPushTest').addEventListener('click',async()=>{$('#vMsg').textContent='Mandando…';
  try{const {data,error}=await sb.functions.invoke('polla',{body:{test:true}});$('#vMsg').textContent=error?'No se pudo: '+(error.message||error)+'. ¿Está publicada la función "polla" en Supabase?':(data&&data.sent?`Aviso enviado a ${data.sent} ${data.sent===1?'celular':'celulares'}.`:'No hay celulares tuyos anotados. Activá los avisos primero.')}
  catch(e){$('#vMsg').textContent='No se pudo: '+e.message}});
+const snoozeOk=k=>{const v=+LS.get(k)||0;return Date.now()-v>3*864e5};
+const isSafari=/^((?!chrome|android|crios|fxios|edgios).)*safari/i.test(navigator.userAgent);
+async function renderAppPanel(){
+ const inst=$('#apInst'),ib=$('#apInstBtn'),pp=$('#apPush'),pb=$('#apPushBtn'),po=$('#apPushOff');ib.hidden=pb.hidden=po.hidden=true;
+ if(isStandalone())inst.innerHTML='<span class="ok">Listo: estás usando la app instalada.</span>';
+ else if(installEvt){inst.textContent='Tocá el botón y confirmá. Te queda el ícono de la polla en la pantalla de inicio.';ib.hidden=false}
+ else if(isIOS&&!isSafari)inst.textContent='En iPhone la app se instala solo desde Safari. Copiá este link, abrilo en Safari y volvé a esta pantalla: '+location.origin+location.pathname;
+ else if(isIOS)inst.innerHTML='En Safari tocá el botón <b>Compartir</b> (el cuadrado con la flecha para arriba), bajá y elegí <b>Agregar a inicio</b>. Después abrí la polla siempre desde ese ícono.';
+ else if(/android/i.test(navigator.userAgent))inst.innerHTML='Abrí el menú de Chrome (los tres puntos de arriba a la derecha) y tocá <b>Instalar app</b> o <b>Agregar a la pantalla principal</b>. Si usás otro navegador, abrí el link en Chrome.';
+ else inst.textContent='En la compu, Chrome o Edge muestran un ícono de instalar al lado de la dirección. Para el celular, abrí el link desde el teléfono.';
+ const has=('serviceWorker' in navigator),ps=await pushState();
+ if(!S.cfg.vapid)pp.textContent=S.admin?'Todavía no generaste las claves de avisos. Andá a Admin → 6 · Avisos al celular → Generar claves de avisos, y seguí la guía para cargar la clave en Supabase.':'El organizador todavía no activó los avisos de la polla.';
+ else if(!has||!('PushManager' in window)&&!(isIOS&&!isStandalone()))pp.textContent='Este navegador no permite avisos. En Android usá Chrome; en iPhone, la app instalada desde Safari (iOS 16.4 o más nuevo).';
+ else if(!swReg)pp.textContent='La app todavía está terminando de prepararse. Cerrala del todo, volvé a abrirla y entrá de nuevo acá.';
+ else if(ps==='ios-install')pp.textContent='En iPhone los avisos funcionan solo con la app instalada. Hacé el paso 1, abrí la polla desde el ícono y volvé a esta pantalla.';
+ else if(ps==='denied')pp.textContent='Los avisos están bloqueados para la polla. Habilitalos en la configuración del celular (Notificaciones → Polla, o en Chrome: Configuración del sitio → Notificaciones) y volvé acá.';
+ else if(ps==='on'){pp.innerHTML='<span class="ok">Activados en este celular.</span> Te van a llegar los avisos de cierre, corte, cambio de puntero y resultado final.';po.hidden=false}
+ else{pp.textContent='Tocá el botón y aceptá el permiso que te pide el celular.';pb.hidden=false}}
+$('#apInstBtn').addEventListener('click',async()=>{if(!installEvt)return;installEvt.prompt();await installEvt.userChoice.catch(()=>{});installEvt=null;renderAppPanel();renderAppBar()});
+$('#apPushBtn').addEventListener('click',async()=>{$('#apMsg').textContent='Activando…';$('#apMsg').textContent=await enablePush();renderAppPanel();renderAppBar()});
+$('#apPushOff').addEventListener('click',async()=>{const sub=await swReg.pushManager.getSubscription();if(sub){await sb.from('push_subs').delete().eq('endpoint',sub.endpoint);await sub.unsubscribe()}$('#apMsg').textContent='Avisos desactivados en este celular.';renderAppPanel();renderAppBar()});
 /* ---------- en vivo desde ESPN (cada 2 minutos) ---------- */
 const LIVE_MS=120000;
 S.live=null;S.resDb=null;
