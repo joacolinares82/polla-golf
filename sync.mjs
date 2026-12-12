@@ -87,6 +87,30 @@ export function processLeaderboard(cfg, ev) {
   return res;
 }
 
+// Tabla completa del torneo para la pestaña Leaderboard
+export function buildBoard(ev) {
+  const cs = ev.competitions[0].competitors || [];
+  return cs.map(c => {
+    const st = c.status || {};
+    const sd = String(st.type?.shortDetail || st.displayValue || '').toUpperCase();
+    const out = st.type?.name === 'STATUS_CUT' || /^(CUT|MC|WD|DQ|MDF|DNS)$/.test(sd);
+    const ls = c.linescores || [];
+    const per = st.period || 0;
+    const cur = ls.find(l => l && l.period === per) || ls[per - 1];
+    const thru = Number(st.thru) || 0;
+    return {
+      p: out ? '-' : (st.position?.displayName || '-'),
+      n: clean(c.athlete?.displayName),
+      s: out ? null : toPar(c.score),
+      t: !out && thru > 0 && cur ? toPar(cur.displayValue) : null,
+      h: out ? (/^(CUT|MC)$/.test(sd) ? 'CUT' : (sd || 'OUT')) : thru >= 18 ? 'F' : thru > 0 ? String(thru) : (st.teeTime || ''),
+      r: ls.slice(0, 4).map((l, i) => (l && Number(l.value) > 0 && !(i === per - 1 && thru > 0 && thru < 18) ? Number(l.value) : null)),
+      o: c.sortOrder || 999,
+      x: out ? 1 : 0
+    };
+  }).sort((a, b) => a.x - b.x || a.o - b.o);
+}
+
 // Agrega jugadores del field y aplica ranking
 export function processField(cfg, ev, ranks) {
   const players = (cfg.players || []).map(p => ({ ...p }));
@@ -144,6 +168,7 @@ async function main() {
         sync.espnAt = Date.now();
         sync.espnEvent = ev.name;
         sync.espnStatus = ev.status?.type?.detail || ev.status?.type?.description || '';
+        sync.board = buildBoard(ev);
       }
     }
   } catch (e) { notes.push('ESPN no respondió (' + e.message + ')'); }
