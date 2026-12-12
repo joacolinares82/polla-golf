@@ -103,4 +103,4 @@ drop policy if exists ent_del on public.entries;
 create policy ent_del on public.entries for delete to authenticated using (public.is_admin());
 
 -- Organizador: CAMBIÁ ESTE MAIL POR EL TUYO
-insert into public.admins (email) values ('tu-mail@gmail.com') on conflict do nothing;
+insert into public.admins (email) values ('joacolinares@gmail.com') on conflict do nothing;
