@@ -30,7 +30,7 @@ textarea{min-height:120px;font-size:14px}
 .u{color:var(--red)}
 label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
 .av{--s:36px;position:relative;flex:none;width:var(--s);height:var(--s);border-radius:50%;overflow:hidden;background:var(--g2);color:var(--g3);display:inline-grid;place-items:center;font:600 calc(var(--s)*.36) Outfit,sans-serif;vertical-align:middle}
-.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 15%;background:var(--g2)}
+.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 15%}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%}th,td{text-align:start;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--mut);font-weight:600}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -234,6 +234,14 @@ nav a.on{background:#fff;color:var(--g);opacity:1}
 .bars .fl{height:100%;border-radius:7px;background:var(--g)}
 .bars .fl.acc{background:var(--acc)}
 .bars .v{font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.facts2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:12px}
+.facts2>div{display:flex;gap:12px;align-items:flex-start;background:var(--g2);border-radius:14px;padding:14px}
+.facts2 b{font:600 16px Outfit,sans-serif}.facts2 .av{background:var(--card)}.facts2 p{margin:2px 0 0;font-size:14px;line-height:1.4}
+.pair{padding:12px 0;border-bottom:1px solid var(--line)}.pair:last-of-type{border-bottom:0}
+.pn{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.pn .pk{margin-inline-start:auto}
+.pair .faces{margin:6px 0 4px}
+.mat{margin-top:12px}.mat summary{cursor:pointer;font-weight:600;color:var(--g3);padding:6px 0}
+.mat th,.mat td{text-align:center;padding:6px;font-size:13px;white-space:nowrap}.mat td.hm{font-weight:600;border-radius:6px}.mat td.self{color:var(--mut)}
 .hl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
 .m .hl{grid-template-columns:1fr 1fr;gap:10px}.m .hl b{font-size:17px}
 .hl div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
@@ -564,6 +572,50 @@ function renderBoard(){
   const who=S.pub?(pk?`<span class="pk" title="${esc(pk.who.join(', '))}">${pk.who.length}</span>`:''):(me?'<span class="pk">✓</span>':'');
   return pre+`<tr class="${me?'mine':''} ${e.x?'out':''}"><td>${esc(e.p)}</td><td><b>${esc(e.n)}</b>${pk&&S.pub?'<br><span class="mut">'+esc(pk.who.join(', '))+'</span>':''}</td><td class="num"><b class="${!e.x&&e.s<0?'u':''}">${e.x?esc(e.h):fmtS(e.s)}</b></td><td class="num ${e.t<0?'u':''}">${e.t===null||e.t===undefined?'—':fmtS(e.t)}</td><td>${esc(e.x?'':teeTxt(e.h))}</td>${[0,1,2,3].map(i=>`<td class="num">${e.r&&e.r[i]?e.r[i]:'—'}</td>`).join('')}<td>${who}</td></tr>`}).join('')||'<tr><td colspan="10" class="mut">Sin resultados.</td></tr>'}
 function bars(rows,max,cls=''){return rows.map(r=>`<div class="b"><span class="nm" title="${esc(r.label)}">${r.pic?av(r.label,26)+' ':''}${esc(r.label)}</span><div class="tr"><div class="fl ${r.hit?'acc':cls}" style="width:${max?Math.max(3,Math.round(r.v/max*100)):0}%"></div></div><span class="v">${r.txt}</span></div>`).join('')}
+/* ---------- equipos parecidos y datos curiosos ---------- */
+function overlapData(T){const sets=T.map(t=>new Set((t.players||[]).map(norm)));const pairs=[];const avgSh=T.map(()=>0);
+ for(let i=0;i<T.length;i++)for(let j=i+1;j<T.length;j++){const sh=(T[i].players||[]).filter(n=>sets[j].has(norm(n)));pairs.push({a:T[i],b:T[j],i,j,sh});avgSh[i]+=sh.length;avgSh[j]+=sh.length}
+ const n=Math.max(1,T.length-1);return{pairs:pairs.sort((x,y)=>y.sh.length-x.sh.length||x.a.nick.localeCompare(y.a.nick)),avg:avgSh.map(v=>v/n)}}
+function plural(n,a,b){return n+' '+(n===1?a:b)}
+function joinY(arr){arr=arr.map(esc);return arr.length<2?arr.join(''):arr.slice(0,-1).join(', ')+' y '+arr[arr.length-1]}
+function funFacts(T,picks,O,R){
+ const F=[],r=S.res,b=boardList(),N=T.length,f1=x=>(Math.round(x*10)/10).toLocaleString('es-AR');
+ const add=(t,d,n)=>F.push({t,d,n});
+ const top=O.pairs[0];
+ if(top&&top.sh.length===7)add('Equipos gemelos',`${esc(top.a.nick)} y ${esc(top.b.nick)} eligieron exactamente los mismos 7 jugadores.`);
+ else if(top&&top.sh.length>=2)add('Los que más se copiaron',`${esc(top.a.nick)} y ${esc(top.b.nick)} comparten ${top.sh.length} de 7 jugadores.`);
+ if(N>2){const k=O.avg.indexOf(Math.min(...O.avg));const own=picks.filter(p=>p.who.length===1&&p.who[0]===T[k].nick).length;
+  add('El más original',`${esc(T[k].nick)}: en promedio comparte ${f1(O.avg[k])} ${f1(O.avg[k])==='1'?'jugador':'jugadores'} con cada uno${own?` y tiene ${plural(own,'jugador','jugadores')} que nadie más eligió`:''}.`);
+  const m=O.avg.indexOf(Math.max(...O.avg));if(m!==k)add('El que fue con la manada',`${esc(T[m].nick)}: comparte en promedio ${f1(O.avg[m])} ${f1(O.avg[m])==='1'?'jugador':'jugadores'} con cada equipo.`)}
+ const all=picks.filter(p=>p.who.length===N);if(N>2&&all.length)add('Unanimidad',`Todos eligieron a ${joinY(all.map(p=>p.n))}.`,all[0].n);
+ const lead=b.find(e=>!e.x&&isNum(e.s));
+ if(lead){const has=T.filter(t=>(t.players||[]).some(n=>norm(n)===norm(lead.n)));
+  add('¿Quién tiene al líder?',has.length?`${esc(lead.n)} (${fmtS(lead.s)}) está en ${has.length===N?'todos los equipos':plural(has.length,'equipo','equipos')+': '+joinY(has.map(t=>t.nick))}.`:`Nadie eligió al líder del torneo, ${esc(lead.n)} (${fmtS(lead.s)}).`,lead.n)}
+ const pk=new Map(picks.map(p=>[norm(p.n),p]));
+ const today=b.filter(e=>!e.x&&isNum(e.t)&&pk.has(norm(e.n))).sort((x,y)=>x.t-y.t)[0];
+ if(today&&today.t<0)add('La vuelta del día',`${esc(today.n)} va ${fmtS(today.t)} hoy. Lo tienen ${joinY(pk.get(norm(today.n)).who)}.`,today.n);
+ const worst=b.filter(e=>!e.x&&isNum(e.t)&&pk.has(norm(e.n))).sort((x,y)=>y.t-x.t)[0];
+ if(worst&&worst.t>=3)add('Día para olvidar',`${esc(worst.n)} va ${fmtS(worst.t)} hoy. Sufren ${joinY(pk.get(norm(worst.n)).who)}.`,worst.n);
+ const top30=T.map(t=>(t.players||[]).filter(n=>{const k=rankOf(n);return k>=1&&k<=30}).length);
+ const mx=Math.max(...top30),mn=Math.min(...top30);
+ if(N>1&&mx!==mn){add('El más conservador',`${joinY(T.filter((t,i)=>top30[i]===mx).map(t=>t.nick))}: ${plural(mx,'jugador','jugadores')} del top 30 del mundo.`);
+  add('El más arriesgado',`${joinY(T.filter((t,i)=>top30[i]===mn).map(t=>t.nick))}: ${mn?plural(mn,'jugador','jugadores')+' del top 30':'ningún jugador del top 30'}.`)}
+ const ps=T.filter(t=>isNum(t.ps));if(ps.length>1){const lo=Math.min(...ps.map(t=>+t.ps)),hi=Math.max(...ps.map(t=>+t.ps));
+  if(lo!==hi){add('El más optimista',`${joinY(ps.filter(t=>+t.ps===lo).map(t=>t.nick))} cree que el campeón termina ${fmtS(lo)}.`);add('El más exigente con la cancha',`${joinY(ps.filter(t=>+t.ps===hi).map(t=>t.nick))} apuesta a que gana con ${fmtS(hi)}.`)}}
+ const pwc=new Map();T.forEach(t=>{if(t.pw){const k=norm(t.pw);if(!pwc.has(k))pwc.set(k,{n:t.pw,w:[]});pwc.get(k).w.push(t.nick)}});
+ const lone=[...pwc.values()].filter(x=>x.w.length===1);if(lone.length&&pwc.size>1){const x=lone[0];add('Fe ciega',`Solo ${esc(x.w[0])} cree que gana ${esc(x.n)}${(()=>{const e=b.find(z=>norm(z.n)===norm(x.n));return e?(e.x?` (quedó afuera: ${esc(e.h)})`:` (hoy está ${esc(e.p)}, con ${fmtS(e.s)})`):''})()}.`,x.n)}
+ if(lead&&!r.winner){const w=pwc.get(norm(lead.n));add('Si terminara ahora',w?`El premio al ganador lo cobrarían ${joinY(w.w)}, que eligieron a ${esc(lead.n)}.`:`Nadie acertaría el ganador: ${esc(lead.n)} no está en ningún pronóstico.`,lead.n)}
+ if(r.cutDone){const lost=R.rows.map(t=>({t,c:7-t.mc})).sort((x,y)=>y.c-x.c)[0];if(lost&&lost.c>=2)add('Golpe del corte',`A ${esc(lost.t.nick)} le cortaron ${lost.c} jugadores.`);
+  const f=R.rows.filter(t=>t.mc===7);if(f.length)add('Equipo completo',`${joinY(f.map(t=>t.nick))} ${f.length===1?'tiene':'tienen'} a los 7 jugadores en carrera.`)}
+ const q=R.rows.filter(t=>t.pos&&t.total!==null);if(q.length>1){const d=q[1].total-q[0].total;add('Mano a mano',d===0?`${esc(q[0].nick)} y ${esc(q[1].nick)} están empatados arriba.`:`${esc(q[0].nick)} le saca ${plural(d,'golpe','golpes')} a ${esc(q[1].nick)}.`)}
+ const mvp=R.rows.flatMap(t=>t.pl.filter(p=>p.best&&isNum(p.s)).map(p=>({...p,team:t.nick}))).sort((x,y)=>x.s-y.s)[0];
+ return F}
+function overlapHTML(T,O){
+ const pairs=O.pairs.filter(p=>p.sh.length>0).slice(0,8);
+ const list=pairs.map(p=>`<div class="pair"><div class="pn"><b>${esc(p.a.nick)}</b> y <b>${esc(p.b.nick)}</b><span class="pk">${p.sh.length}</span></div><div class="faces">${p.sh.map(n=>av(n,28)).join('')}</div><div class="mut" style="font-size:13px">${p.sh.map(esc).join(', ')}</div></div>`).join('')||'<p class="mut">Ningún par de equipos comparte jugadores.</p>';
+ const mxv=Math.max(1,...O.pairs.map(p=>p.sh.length));const M=T.map(()=>T.map(()=>0));O.pairs.forEach(p=>{M[p.i][p.j]=M[p.j][p.i]=p.sh.length});
+ const mat=T.length>2?`<details class="mat"><summary>Ver la tabla de todos contra todos</summary><div class="scroll"><table><thead><tr><th></th>${T.map(t=>`<th>${esc(t.nick)}</th>`).join('')}</tr></thead><tbody>${T.map((t,i)=>`<tr><th>${esc(t.nick)}</th>${T.map((u,j)=>i===j?'<td class="hm self">—</td>':`<td class="hm" style="background:color-mix(in srgb,var(--g3) ${Math.round(M[i][j]/mxv*85)}%,transparent);color:${M[i][j]/mxv>.5?'#fff':'inherit'}">${M[i][j]}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`:'';
+ return list+mat}
 function renderStats(){
  const el=$('#statsBody');
  if(!S.pub){el.innerHTML=`<div class="card"><h2>Las estadísticas aparecen al publicar los equipos</h2><p class="mut">Mientras la entrega está abierta los equipos son privados. Cuando el organizador cierre la entrega vas a ver acá los jugadores más elegidos, los pronósticos y más.</p></div>`;return}
@@ -584,6 +636,7 @@ function renderStats(){
  const orphan=boardList().filter(e=>!e.x&&isNum(e.s)&&!pickedSet.has(norm(e.n))).sort((a,b)=>a.s-b.s||a.o-b.o)[0];
  const best=picks.filter(p=>sc(p)!==null).sort((a,b)=>sc(a)-sc(b))[0];
  const f1=n=>n===null?'—':(Math.round(n*10)/10).toLocaleString('es-AR');
+ const O=overlapData(T),facts=funFacts(T,picks,O,R);
  const tile=(t,b,s,n)=>`<div><span class="tl">${t}</span><b>${n?av(n,38)+' ':''}${b}</b><small>${s}</small></div>`;
  el.innerHTML=`<div class="hl">
   ${tile('Jugador más elegido',esc(picks[0]?picks[0].n:'—'),picks[0]?`${picks[0].who.length} de ${T.length} equipos · ${stTxt(scoreOf(picks[0].n))}`:'',picks[0]&&picks[0].n)}
@@ -593,9 +646,11 @@ function renderStats(){
   ${tile('Equipos con los 7 vivos',`${full} de ${T.length}`,r.cutDone?`Promedio: ${f1(avg(alive))} jugadores pasaron el corte`:'El corte todavía no se definió')}
   ${tile('Jugadores distintos elegidos',String(picks.length),`${uniq.length} los eligió un solo equipo`)}
  </div>
+ <section class="card" style="margin-top:16px"><h2 style="font-size:22px">Datos curiosos</h2><div class="facts2">${facts.map(f=>`<div>${f.n?av(f.n,40):''}<div><b>${f.t}</b><p>${f.d}</p></div></div>`).join('')||'<p class="mut">Aparecen a medida que avanza el torneo.</p>'}</div></section>
  <div class="sgrid">
+  <section class="card"><h2 style="font-size:22px">Equipos parecidos</h2><p class="mut">Quiénes eligieron los mismos jugadores.</p>${overlapHTML(T,O)}</section>
   <section class="card"><h2 style="font-size:22px">Jugadores más elegidos</h2><p class="mut">Cantidad de equipos · porcentaje · score actual</p><div class="bars">${bars(most,picks[0]?picks[0].who.length:0)}</div></section>
-  <section class="card"><h2 style="font-size:22px">¿Quién gana el torneo?</h2><p class="mut">Pronóstico de cada equipo${r.winner?'. En amarillo, el ganador':''}.</p><div class="bars">${bars(pw,pw[0]?pw[0].v:0)}</div></section>
+  <section class="card"><h2 style="font-size:22px">¿Quién gana el torneo?</h2><p class="mut">Pronóstico de cada equipo${r.winner?'. Resaltado, el ganador':''}.</p><div class="bars">${bars(pw,pw[0]?pw[0].v:0)}</div></section>
   <section class="card"><h2 style="font-size:22px">Score del campeón</h2><p class="mut">Promedio pronosticado: <b>${avgPs===null?'—':fmtS(Math.round(avgPs))}</b>${isNum(r.winScore)?` · real: <b>${fmtS(r.winScore)}</b>`:''}</p><div class="bars">${bars(ps,Math.max(0,...ps.map(x=>x.v)))}</div></section>
   <section class="card"><h2 style="font-size:22px">Línea de corte</h2><p class="mut">Promedio pronosticado: <b>${avgPc===null?'—':fmtS(Math.round(avgPc))}</b>${isNum(r.cutLine)?` · real: <b>${fmtS(r.cutLine)}</b>`:''}</p><div class="bars">${bars(pc,Math.max(0,...pc.map(x=>x.v)))}</div></section>
   <section class="card"><h2 style="font-size:22px">Elecciones únicas</h2><p class="mut">Jugadores que eligió un solo equipo.</p><div class="scroll"><table><thead><tr><th>Jugador</th><th>Equipo</th><th>Score</th></tr></thead><tbody>${uniq.map(p=>`<tr><td>${esc(p.n)}</td><td>${esc(p.who[0])}</td><td>${stTxt(scoreOf(p.n))}</td></tr>`).join('')||'<tr><td colspan="3" class="mut">Ninguno.</td></tr>'}</tbody></table></div></section>
